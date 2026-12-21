@@ -555,7 +555,8 @@
     position: fixed;
     left: 0;
     right: 0;
-    bottom: var(--nav-fade);
+    /* sits just inside the top edge of the nav bar */
+    bottom: calc(var(--nav-fade) - var(--line-w));
     height: var(--line-w);
     z-index: 16;
     pointer-events: none;
@@ -614,6 +615,20 @@
     font-size: 20px;
     padding: 4.5px var(--gutter) 5px;
   }
+  /* minimized: a thin line along the inside of its bottom edge, the same
+     line as the one above the bottom nav (grid line color, dimmed to 15%) */
+  .title-bar::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--line-w);
+    background-color: var(--line-color);
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  html.is-mobile .title-bar.is-compact::after { opacity: var(--line-end, .15); }
   html.is-mobile .title-bar.has-glass {
     background-color: rgba(22, 22, 24, .6);
     -webkit-backdrop-filter: saturate(180%) blur(28px);
@@ -665,9 +680,9 @@
     }
     html.is-mobile .card-caption .project-desc {
       font-size: 13px;
-      line-height: 16.5px;
+      line-height: 18px;
       letter-spacing: 0.18px;
-      margin-top: 7px;
+      margin-top: 6px;
     }
   }
   /* Single-column layout on tablet and narrow desktop windows (wider than a
