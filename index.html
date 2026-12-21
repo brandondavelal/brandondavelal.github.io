@@ -656,6 +656,7 @@
   }
   /* Phone: the same type scaled by 21/26 (0.81); panel padding that plus 4px */
   @media (max-width: 640px) {
+    :root.is-mobile { --peek: 72px; } /* first card peeks 16px less than on iPad (:root outranks the later rule) */
     html.is-mobile .card-caption { padding: 26.5px 28px 27.5px; }
     html.is-mobile .card-caption .project-title {
       font-size: 21px;
@@ -664,9 +665,9 @@
     }
     html.is-mobile .card-caption .project-desc {
       font-size: 13px;
-      line-height: 15.5px;
+      line-height: 16.5px;
       letter-spacing: 0.18px;
-      margin-top: 5px;
+      margin-top: 7px;
     }
   }
   /* Single-column layout on tablet and narrow desktop windows (wider than a
@@ -1140,6 +1141,7 @@
       var root = document.documentElement;
       var track = document.querySelector('.thanks-track');
       var stage = document.querySelector('.thanks-stage');
+      var thanksEl = document.querySelector('.thanks');
       var wordCanvas = stage.querySelector('.thanks-word');
       var segCanvas = stage.querySelector('.thanks-segments');
       var wctx = wordCanvas.getContext('2d');
@@ -1210,7 +1212,12 @@
         var H = Math.ceil(asc + m.desc);
         // two-thirds of the gap in the two-column mobile layout
         var gap = root.classList.contains('is-mobile') ? GAP * 2 / 3 : GAP;
-        var lockTop = viewH() - navH - 18 - H;
+        // Desktop: the word locks 18px above the nav bar, copies stop 8px below
+        // the name. Single column: the whole lockup is centred between the
+        // title bar and the nav bar (13px each side when the copies fill it).
+        var mob = root.classList.contains('is-mobile');
+        var below = mob ? 13 : 18, above = mob ? 13 : 8;
+        var lockTop = viewH() - navH - below - H;
 
         // Copies fill the room between the word and the name (or the mobile
         // title bar), 8px clear of it. Always at least four copies (five layers
@@ -1221,7 +1228,7 @@
         var nameBottom = Math.max(nameEl ? nameEl.getBoundingClientRect().bottom : 0,
                                   bar && bar.offsetHeight ? bar.getBoundingClientRect().top +
                                     bar.offsetHeight * (bar.classList.contains('is-compact') ? 2 : 1) : 0);
-        var room = lockTop - nameBottom - 8;
+        var room = lockTop - nameBottom - above;
         var best = null;
         for (var c = TAPER; c <= 60; c++) {
           // top crop that makes c evenly stepped copies fill the room exactly
@@ -1248,11 +1255,19 @@
         }
         var n = rows.length;
         S = Math.ceil(S);
+        if (mob) {
+          // centre the lockup (copies + word) in the space it has
+          below = Math.max(Math.round(((viewH() - navH) - nameBottom - S - H) / 2), 0);
+          lockTop = viewH() - navH - below - H;
+        }
 
         // Scrolling after the word locks: enough for the last copy to fade in fully
         // (+24px so the top copy is fully in before the very end of the page)
         // and always far enough that the last card has left the top of the window
-        var segD = Math.max(Math.ceil(Math.max(S + CLEAR + FADE, lockTop) - CARD_GAP + 24), 0);
+        // (single column adds 120px more, so the title bar's switch back to full
+        // size happens well before the end and a phone's browser bars
+        // reappearing at the very bottom can't flip it back and forth)
+        var segD = Math.max(Math.ceil(Math.max(S + CLEAR + FADE, lockTop) - CARD_GAP + 24 + (mob ? 120 : 0)), 0);
         // Then three full window heights of scrolling with no change, then the
         // color blend over half a window height, ending at the end of the page
         var hold = COLOR_SHIFT ? 3 * window.innerHeight : 0;
@@ -1261,6 +1276,11 @@
 
         stage.style.height = H + 'px';
         stage.style.top = lockTop + 'px';
+        // single column: when the phone's browser bars collapse and the window
+        // grows, the lockup eases down by half the difference, staying centred
+        if (mob) stage.style.top = 'calc(' + lockTop + 'px + (100dvh - 100svh) / 2)';
+        // the page ends with the word resting where it locks (body adds 1rem below)
+        thanksEl.style.paddingBottom = (navH + below - 16) + 'px';
         track.style.height = (H + D) + 'px';
 
         wordCanvas.width = Math.round(W * dpr);
@@ -1270,7 +1290,7 @@
         segCanvas.height = Math.max(Math.round(S * dpr), 1);
 
         L = { W: W, dpr: dpr, size: size, left: m.left, xs: m.xs, asc: asc,
-              H: H, rows: rows, S: S, segD: segD, hold: hold, blend: blend };
+              H: H, rows: rows, S: S, segD: segD, hold: hold, blend: blend, below: below };
         draw();
       }
 
@@ -1300,7 +1320,7 @@
         }
 
         // The word stays hidden while it rises, then fades in just before it locks in place
-        var lock = viewH() - (parseFloat(getComputedStyle(root).getPropertyValue('--nav-fade')) || 0) - 18 - L.H;
+        var lock = viewH() - (parseFloat(getComputedStyle(root).getPropertyValue('--nav-fade')) || 0) - L.below - L.H;
         wordCanvas.classList.toggle('is-in', stage.getBoundingClientRect().top <= lock + 48); // starts 48px before it locks
 
         wctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
