@@ -301,8 +301,11 @@
 
   .footer a:hover {
     opacity: .95;
-    text-decoration: underline;
-    text-decoration-color: #EFEFEF;
+  }
+  /* pressed: halfway between default (.6) and hover (.95) */
+  .footer a:active {
+    opacity: .78;
+    transition-duration: 0s;
   }
 
   .past-work {
@@ -664,7 +667,7 @@
   }
   html.is-mobile .card { border-radius: 28px 28px 0 0; }
   /* Single column (phone and iPad): project text panel padding and type */
-  html.is-mobile .card-caption { padding: 28px 30px 29px; }
+  html.is-mobile .card-caption { padding: 30px 30px 32px; }
   html.is-mobile .card-caption .project-title {
     font-family: 'NeuMontreal', sans-serif;
     font-weight: normal;
@@ -682,8 +685,8 @@
   }
   /* Phone: the same type scaled by 21/26 (0.81); panel padding that plus 4px */
   @media (max-width: 640px) {
-    :root.is-mobile { --peek: 72px; } /* first card peeks 16px less than on iPad (:root outranks the later rule) */
-    html.is-mobile .card-caption { padding: 26.5px 28px 27.5px; }
+    :root.is-mobile { --peek: 72px; --nav-fade: 52px; } /* nav: 12px links, 20px above and below */ /* first card peeks 16px less than on iPad (:root outranks the later rule) */
+    html.is-mobile .card-caption { padding: 26px 26px 28px; }
     html.is-mobile .card-caption .project-title {
       font-size: 21px;
       line-height: 22px;
@@ -701,8 +704,8 @@
      in the proportions of the reference (desc about 0.7x the title) */
   @media (min-width: 641px) {
     /* wider page margins; taller nav bar (46px) */
-    html.is-mobile { --gutter: 64px; --nav-fade: 46px; }
-    html.is-mobile .footer a[href] { font-size: 12px; letter-spacing: 0.35px; font-family: 'NeuMontreal', sans-serif; } /* [href] outranks the later phone rule */
+    html.is-mobile { --gutter: 64px; --nav-fade: 60px; } /* 12px links, 24px above and below */
+    html.is-mobile .footer a[href] { font-size: 12px; letter-spacing: 0.4px; font-family: 'NeuMontreal', sans-serif; } /* [href] outranks the later phone rule */
     /* the visual goes back to the desktop's horizontal 16:9 crop */
     html.is-mobile .card-image { aspect-ratio: 16 / 9; }
     /* the bio is 19px here, with its own line and letter spacing; Regular weight like desktop.
@@ -823,10 +826,9 @@
 
     html.is-mobile .footer a {
       font-family: 'NeuMontrealMedium', sans-serif;
-       font-family: 'NeuMontrealMedium', sans-serif;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: normal;
-      letter-spacing: normal;
+      letter-spacing: 0.15px;
       width: 33.33%;
     }
 
@@ -1073,7 +1075,7 @@
           titleBarFull = document.querySelector('.name').offsetHeight + 19;
           var stackBox = cards[0].parentNode;
           var listBottom = cardRow.getBoundingClientRect().top + stackBox.offsetTop + stackBox.offsetHeight;
-          titleBar.classList.toggle('is-compact', cardTop(0) <= titleBarFull && listBottom > titleBarFull);
+          titleBar.classList.toggle('is-compact', cardTop(0) <= titleBarFull + 32 && listBottom > titleBarFull); // minimizes 32px before the first card reaches the bar
           // the line under the bar sits on its bottom edge (half height when minimized)
           if (titleLine) titleLine.style.top = (titleBar.classList.contains('is-compact') ? titleBarFull / 2 : titleBarFull) + 'px';
         }
