@@ -32,6 +32,11 @@
   }
 
   @font-face {
+    font-family: 'NeuMontrealSemiBold';
+    src: url('PPNeueMontreal-SemiBold.woff2') format('woff2');
+  }
+
+  @font-face {
     font-family: 'NeuMontrealMedium';                /* Any name you choose */
     src: url('PPNeueMontreal-Medium.otf') format('opentype');
   }
@@ -45,20 +50,25 @@
     --animate-delay: 800ms;
   }
 
+  /* Site grey, shared by the page, card gaps, card body and nav fade */
+  :root {
+    --site-bg: #161618;
+    --gutter: 1rem; /* left/right page margin (64px on tablet, below) */
+  }
+
   body {
-    background-color: #17171C;
+    background-color: var(--site-bg);
     color:  #EFEFEF;
     min-height:100dvh;
     position: relative;
-    height: 100dvh;
-    padding: 1rem;
+    padding: 1rem var(--gutter);
     min-height:512px;
   }
   .main {
     /* padding: 1rem; */
-    height: 100%;
     position: relative;
     overflow: hidden;
+    overflow: clip; /* clips like hidden, but keeps position: sticky working */
     display: flex;
     flex-direction: column;
   }
@@ -66,14 +76,14 @@
   /* To draw the bg grid */
   .grid-container {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     width: 100vw;
     height: 100%;
     position: fixed;
     top: 0;
     left: 0;
     z-index: 1;
-    padding: 1rem;
+    padding: 1rem var(--gutter);
     opacity: 1;
     /* animation */
     animation: lineFadeOut 1s ease 3.35s forwards;
@@ -84,64 +94,91 @@
       opacity: 1;
     }
     to {
-      opacity: .15;
+      opacity: var(--line-end, .15);
     }
   }
 
+  /* Grid lines extend down from their top position.
+     --d staggers each line; --line-* are changed on mobile. */
+  :root {
+    --line-color: #61616B;
+    --line-w: .5px;
+  }
+
   .col {
-    background-color: transparent;
-    border-right: .5px solid #61616B;
+    position: relative;
     height: 100%;
     width: 100%;
-    box-sizing: border-box;
   }
 
   .fake_col_container {
     position: absolute;
-    left:1rem;
+    left: var(--gutter);
     top: 0;
     height: 100%;
     width: 15%;
-    /* background: red; */
     padding: 1rem 0;
   }
   .fake_col {
-    border-left: .5px solid #61616B;
+    position: relative;
     width: 100%;
     height: 100%;
+    --d: 150ms;
   }
 
-  .col:nth-child(1) {
-    animation-delay: 350ms;
-  }
-  .col:nth-child(2) {
-    animation-delay: 550ms;
-  }
-  .col:nth-child(3) {
-    animation-delay: 750ms;
-  }
-  .col:nth-child(4) {
-    animation-delay: 950ms;
-  }
-  .col:nth-child(5) {
-    animation-delay: 1150ms;
-  }
-  .col:nth-child(6) {
-    animation-delay: 1350ms;
-  }
-
-  .container {
-    margin: 0 auto;
+  .col::after,
+  .fake_col::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--line-w);
     height: 100%;
-    flex: 1;
+    background-color: var(--line-color);
+    transform: scaleY(0);
+    transform-origin: top;
+    animation: lineExtend 1.6s cubic-bezier(0.65, 0, 0.35, 1) var(--d) forwards;
+  }
+
+  .fake_col::after {
+    right: auto;
+    left: 0;
+  }
+
+  @keyframes lineExtend {
+    to { transform: scaleY(1); }
+  }
+
+  .col:nth-child(1) { --d: 350ms; }
+  .col:nth-child(2) { --d: 550ms; }
+  .col:nth-child(3) { --d: 750ms; }
+  .col:nth-child(4) { --d: 950ms; }
+  .col:nth-child(5) { --d: 1150ms; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .col::after, .fake_col::after { animation: none; transform: none; }
+  }
+
+  /* Name + bio stay fixed; the card list scrolls up over them */
+  .container {
+    position: fixed;
+    top: 1rem;
+    bottom: 3rem;
+    left: 0;
+    right: 0;
+    width: calc(100% - 2 * var(--gutter));
+    max-width: 1888px;
+    margin: 0 auto;
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: auto 1fr; /* row 1: name, row 2: project info */
     align-content: start;
     z-index: 5;
   }
 
   .name {
     grid-column: 1;
+    grid-row: 1;
     animation-delay: 3.5s;
     z-index: 5;
     margin-top: -7px;
@@ -150,34 +187,112 @@
     font-weight: normal;
   }
 
+  /* registered so the bio's text alpha can transition */
+  @property --bio-alpha {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+  }
+
   .description {
-    grid-column: 5 / 7;
+    grid-column: 4 / 6;
+    grid-row: 1 / span 2;
     align-items: end;
     animation-delay: 3.5s;
     z-index: 5;
     margin-top: -4px;
     font-family: 'NeuMontreal', sans-serif;
     font-size: 16px;
-    line-height: 1.55;
+    line-height: 24px;
     font-weight: normal;
+    letter-spacing: 0.1px;
+    /* the scroll script adds .is-covered as card 1 reaches the bio */
+    --bio-alpha: 1;
+    color: rgb(239 239 239 / var(--bio-alpha));
+    transition: --bio-alpha 450ms ease;
   }
 
+  .description.is-covered { --bio-alpha: 0; }
 
-  .footer {
+
+  /* Title + description of the project in view, in column 1 under the name.
+     The scroll script shows one at a time: each project's text appears when
+     its card's top rises to the top of this text block. */
+  .project-info {
+    /* top edge sits 33% down the window (.container itself starts 1rem down) */
+    position: absolute;
+    top: calc(33dvh - 1rem);
+    left: 0;
+    width: 20%; /* one of the five columns */
+    padding-right: 1rem;
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    margin-top: auto;
-    align-items: end;
-    animation-delay: 3.5s;
     z-index: 5;
-    margin-bottom: -1px;
+  }
+
+  .project-info-item {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transition: opacity 400ms ease;
+    pointer-events: none;
+  }
+
+  html.layout-switch .project-info-item { transition: none; }
+
+  .project-info-item.is-active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* title uses the bio's type style */
+  .project-title {
+    font-family: 'NeuMontreal', sans-serif;
+    font-size: 16px;
+    line-height: 18px;
+    font-weight: normal;
+    letter-spacing: 0.1px;
+    color: rgb(239 239 239);
+  }
+
+  /* same type style as the bio (.description), in a solid grey equal to
+     the bio's #EFEFEF at 60% over the #161618 background */
+  .project-desc {
+    font-family: 'NeuMontreal', sans-serif;
+    font-size: 13px;
+    line-height: 17px;
+    font-weight: normal;
+    letter-spacing: 0.1px;
+    color: rgb(152 152 153);
+    margin-top: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project-info-item { transition: opacity 200ms linear; transform: none; }
+  }
+
+  /* Nav stays fixed at the bottom, above everything */
+  .footer {
+    position: fixed;
+    bottom: 0;
+    height: var(--nav-fade); /* same height as the glass bar, links centred */
+    left: 0;
+    right: 0;
+    width: calc(100% - 2 * var(--gutter));
+    max-width: 1888px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    animation-delay: 3.5s;
+    z-index: 20;
   }
 
   .footer a {
     color: #EFEFEF;
     opacity: .6;
-    font-family: 'NeuMontrealMedium', sans-serif;
+    font-family: 'NeuMontreal', sans-serif; /* Regular (phones use Medium, below) */
     font-size: 12px;
+    letter-spacing: 0.35px;
+    line-height: 1;
     font-weight: normal;
     text-decoration: none;
     transition: opacity 0.3s ease;
@@ -193,14 +308,416 @@
     grid-column: 1;
   }
   .email {
-    grid-column: 3;
+    grid-column: 2;
   }
   .linkedin {
-    grid-column: 5;
+    grid-column: 4;
   }
   .ig {
-    grid-column: 6;
+    grid-column: 5;
     text-align: right;
+  }
+
+  /* The card list starts --peek above the bottom of the screen, so only the
+     top of card 1 shows; scrolling moves the list up over the fixed bio */
+  :root {
+    --peek: 104px;
+    --nav-fade: 42px; /* nav bar height; the links are centred in it */
+  }
+
+  /* "Thank you." end section: after the cards, a full-width bold "Thank you."
+     scrolls up until it sits 18px above the nav bar, then stays put while
+     stacked, cropped copies of it grow upward as the user keeps scrolling.
+     Sizes are set by the script at the end of the page. */
+  .thanks {
+    position: relative;
+    z-index: 10;
+    margin-top: 32px; /* same as the gap between cards */
+    /* so the last scroll position leaves the stage 18px above the nav bar
+       (body already adds 1rem below) */
+    padding-bottom: calc(var(--nav-fade) + 2px);
+  }
+
+  .thanks-track {
+    position: relative;
+  }
+
+  .thanks-stage {
+    position: sticky;
+    width: 100%;
+  }
+
+  .thanks-stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Cropped copies sit above the word, in the space the cards leave behind */
+  .thanks-stage canvas.thanks-word {
+    opacity: 0;
+    transition: opacity 700ms ease;
+  }
+
+  .thanks-stage canvas.thanks-word.is-in { opacity: 1; }
+
+  .thanks-stage canvas.thanks-segments {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+    height: auto;
+    pointer-events: none;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Stacked cards: right four of five columns; the stack slides up into its peek
+     position as the intro settles (starts at 4.7s), then scrolls with the page */
+  .card-row {
+    position: relative;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    margin-top: max(calc(100dvh - 1rem - var(--peek)), 420px);
+    padding-bottom: 0;
+  }
+
+  .card-stack {
+    grid-column: 2 / 6;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    /* hides the bio in the gaps between cards */
+    background-color: var(--site-bg);
+    transform: translateY(calc(var(--peek) + 2rem));
+    opacity: 0;
+    animation: cardSlideUp 900ms cubic-bezier(0.16, 1, 0.3, 1) 4.7s forwards;
+  }
+
+  @keyframes cardSlideUp {
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  /* Cards after the first wait below their spot, hidden, until the scroll
+     script lets them in; then they slide up with the same motion as the peek */
+  .card.is-waiting {
+    opacity: 0;
+    transform: translateY(calc(var(--peek) + 2rem));
+  }
+
+  .card.is-waiting.is-in {
+    animation: cardSlideUp 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  /* Rounded corners matched to the reference (plain circular curve) */
+  .card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 28px;
+    position: relative;
+  }
+
+  /* 1px semi-transparent white stroke on the inside edge of each card */
+  .card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4);
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* The card is just the 16:9 placeholder asset */
+  /* Placeholder fills: each card's tone (--tone) as a slowly drifting
+     gradient, with brighter highlights, and darker lowlights */
+  .card-image {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: inherit; /* rounds itself too, so nothing dark shows at the corners */
+    background-color: var(--tone, transparent);
+  }
+
+  .card-image::before {
+    content: '';
+    position: absolute;
+    inset: -45%;
+    /* Soft diagonal light streaks: the tone, lighter and deeper versions of it,
+       and a neighboring accent hue, blurred together */
+    background:
+      radial-gradient(40% 35% at 35% 18%, var(--accent) 0%, transparent 70%),
+      linear-gradient(62deg,
+        var(--tone) 0%, var(--hi) 6%, var(--lo) 12%, var(--accent) 18%,
+        var(--hi) 24%, var(--tone) 30%, var(--lo) 36%, var(--hi) 42%,
+        var(--accent) 48%, var(--tone) 54%, var(--lo) 60%, var(--hi) 66%,
+        var(--tone) 72%, var(--lo) 78%, var(--hi) 84%, var(--tone) 90%,
+        var(--lo) 95%, var(--hi) 100%);
+    filter: blur(18px);
+    animation: toneDrift 18s ease-in-out infinite alternate;
+    animation-delay: var(--drift-delay, 0s);
+    will-change: transform;
+  }
+
+  /* Live shader canvas (added by script); the CSS streaks stay as a fallback */
+  .card-image canvas {
+    position: absolute;
+    /* oversized so the blur doesn't soften the card's edges */
+    inset: -32px;
+    width: calc(100% + 64px);
+    height: calc(100% + 64px);
+    display: block;
+    z-index: 1;
+    filter: blur(9px);
+  }
+
+  .card-image.has-shader::before {
+    display: none;
+  }
+
+  /* Streaks slide across their own direction and sway a little */
+  @keyframes toneDrift {
+    0%   { transform: translate(-6%, -3%) rotate(3deg) scale(1); }
+    50%  { transform: translate(4%, 2%) rotate(-2deg) scale(1.06); }
+    100% { transform: translate(8%, 4%) rotate(1deg) scale(1.02); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card-image::before,
+  }
+
+  /* One tone per project card, with a lighter (--hi), deeper (--lo) and
+     neighboring accent hue; offset delays so they don't move in step.
+     ("of .card" counts cards only, skipping the mobile captions between them) */
+  .card:nth-child(1 of .card) .card-image { --tone: #FFC54A; --hi: #FFE39C; --lo: #F08400; --accent: #FF8A5C; --c3: #EE5A8E; --drift-delay: -15s; }  /* amber + orange */
+  .card:nth-child(2 of .card) .card-image { --tone: #FFC1DC; --hi: #FFE4F0; --lo: #F06AA8; --accent: #FFB18E; --c3: #6ED2F0; --drift-delay: -9s; }   /* pink + coral */
+  .card:nth-child(3 of .card) .card-image { --tone: #C4B8EB; --hi: #E8E2FB; --lo: #7C64E2; --accent: #F2A9D9; --c3: #6FD3F2; --drift-delay: -3s; }   /* lavender + pink */
+  .card:nth-child(4 of .card) .card-image { --tone: #FEE283; --hi: #FFF4C8; --lo: #F2AE1E; --accent: #FFB27A; --c3: #6FC3FF; --drift-delay: -6s; }   /* pale yellow + peach */
+  .card:nth-child(5 of .card) .card-image { --tone: #9BCEAA; --hi: #D0EDD8; --lo: #33A06C; --accent: #86D2CC; --c3: #E2E36A; --drift-delay: -12s; }  /* green + teal */
+  .card:nth-child(6 of .card) .card-image { --tone: #70CFFF; --hi: #B0E6FF; --lo: #1279F5; --accent: #A08CFF; --c3: #E35BBE; --drift-delay: 0s; }    /* blue + violet */
+
+  @media (prefers-reduced-motion: reduce) {
+    .card-stack {
+      transform: none;
+      animation: cardFadeIn 400ms ease 4.7s forwards;
+    }
+    .card.is-waiting { transform: none; }
+    .card.is-waiting.is-in { animation: cardFadeIn 400ms ease forwards; }
+    @keyframes cardFadeIn {
+      to {
+        opacity: 1;
+      }
+    }
+  }
+
+  /* Glass bar behind the nav, matched to apple.com's dark nav (80% tint,
+     saturate(180%) blur(20px)), made more see-through (60% tint) and blurrier (28px), tinted with the site grey. Sits above the
+     cards, below the links. */
+  .nav-fade {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--nav-fade);
+    z-index: 15;
+    pointer-events: none;
+    background-color: rgba(22, 22, 24, .6);
+    -webkit-backdrop-filter: saturate(180%) blur(28px);
+    backdrop-filter: saturate(180%) blur(28px);
+    animation-delay: 3.5s;
+  }
+
+  /* Nav top line: part of the grid intro. Draws left to right at full
+     strength while the vertical lines extend (150ms -> 2.95s), then dims with
+     them (same lineFadeOut as the grid). Sits on top of the glass bar's edge
+     and above the cards. */
+  .nav-line {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--nav-fade);
+    height: var(--line-w);
+    z-index: 16;
+    pointer-events: none;
+    background-color: var(--line-color);
+    transform: scaleX(0);
+    transform-origin: left;
+    animation:
+      navLineDraw 2.8s cubic-bezier(0.65, 0, 0.35, 1) 150ms forwards,
+      lineFadeOut 1s ease 3.35s forwards;
+  }
+
+  @keyframes navLineDraw {
+    to { transform: scaleX(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-line { transform: none; animation: lineFadeOut 0s 0s forwards; }
+  }
+
+  /* Mobile only: the name sits in a fixed glass bar at the top, same tint and
+     blur as the nav bar and no edge line, so cards scroll underneath it.
+     (The h1 stays in place for screen readers; the bar shows a copy.) */
+  /* widens the gap between the L and a in "Lal" */
+  .kern-la { letter-spacing: 0.1px; }
+
+  .title-bar {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 15;
+    pointer-events: none;
+    padding: 9px var(--gutter) 10px;
+    /* no glass until the bio starts fading out (.has-glass, set by the scroll script) */
+    background-color: rgba(22, 22, 24, 0);
+    -webkit-backdrop-filter: saturate(100%) blur(0px);
+    backdrop-filter: saturate(100%) blur(0px);
+    animation-delay: 3.5s;
+    color: #EFEFEF;
+    font-family: 'NeuMontrealMedium', sans-serif;
+    font-size: 40px;
+    font-weight: normal;
+    line-height: normal;
+  }
+
+  html.is-mobile .title-bar { display: block; }
+
+  /* while the projects pass under it, the title bar snaps to half its height
+     (text and padding both) */
+  .title-bar {
+    transition: font-size 200ms ease, padding 200ms ease, background-color 200ms ease,
+                -webkit-backdrop-filter 200ms ease, backdrop-filter 200ms ease;
+  }
+  html.is-mobile .title-bar.is-compact {
+    font-size: 20px;
+    padding: 4.5px var(--gutter) 5px;
+  }
+  html.is-mobile .title-bar.has-glass {
+    background-color: rgba(22, 22, 24, .6);
+    -webkit-backdrop-filter: saturate(180%) blur(28px);
+    backdrop-filter: saturate(180%) blur(28px);
+  }
+
+  /* Mobile only: each project's title and description sit under its card */
+  .card-caption { display: none; }
+  /* Mobile: card and caption form one rounded container. The visual keeps
+     its top corners; the caption below it has a lighter grey fill, the rounded
+     bottom corners, and 21px of padding (19px on top, 20px at the bottom). The visual keeps its own full outline;
+     the grey part has a separate, fainter one on its sides and bottom. */
+  html.is-mobile .card-caption {
+    display: block;
+    margin-top: calc(-32px * 2 / 3);       /* sits right under its card */
+    margin-bottom: 12px;                   /* a little more room before the next card */
+    padding: 19px 21px 20px;
+    background-color: #1D1D20;
+    border-radius: 0 0 28px 28px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-top: none;
+  }
+  html.is-mobile .card { border-radius: 28px 28px 0 0; }
+  /* Single column (phone and iPad): project text panel padding and type */
+  html.is-mobile .card-caption { padding: 28px 30px 29px; }
+  html.is-mobile .card-caption .project-title {
+    font-family: 'NeuMontreal', sans-serif;
+    font-weight: normal;
+    font-size: 26px;
+    line-height: 27.5px;
+    letter-spacing: 0.26px;
+  }
+  html.is-mobile .card-caption .project-desc {
+    font-family: 'NeuMontreal', sans-serif;
+    font-weight: normal;
+    font-size: 16px;
+    line-height: 19px;
+    letter-spacing: 0.22px;
+    margin-top: 6px;
+  }
+  /* Phone: the same type and panel padding scaled by 21/26 (0.81) */
+  @media (max-width: 640px) {
+    html.is-mobile .card-caption { padding: 22.5px 24px 23.5px; }
+    html.is-mobile .card-caption .project-title {
+      font-size: 21px;
+      line-height: 22px;
+      letter-spacing: 0.21px;
+    }
+    html.is-mobile .card-caption .project-desc {
+      font-size: 13px;
+      line-height: 15.5px;
+      letter-spacing: 0.18px;
+      margin-top: 5px;
+    }
+  }
+  /* Single-column layout on tablet and narrow desktop windows (wider than a
+     phone): a larger type scale, big tight title over a smaller grey line,
+     in the proportions of the reference (desc about 0.7x the title) */
+  @media (min-width: 641px) {
+    /* wider page margins; taller nav bar (46px) */
+    html.is-mobile { --gutter: 64px; --nav-fade: 46px; }
+    html.is-mobile .footer a[href] { font-size: 12px; letter-spacing: 0.35px; font-family: 'NeuMontreal', sans-serif; } /* [href] outranks the later phone rule */
+    /* the visual goes back to the desktop's horizontal 16:9 crop */
+    html.is-mobile .card-image { aspect-ratio: 16 / 9; }
+    /* the bio is 19px here, with its own line and letter spacing; Regular weight like desktop.
+       (p. outranks the later phone rule) */
+    html.is-mobile p.description {
+      font-family: 'NeuMontreal', sans-serif;
+      font-weight: normal;
+      font-size: 19px;
+      line-height: 28px;
+      letter-spacing: 0.4px;
+    }
+  }
+  .card-caption.is-waiting {
+    opacity: 0;
+    transform: translateY(calc(var(--peek) + 2rem));
+  }
+  .card-caption.is-waiting.is-in {
+    animation: cardSlideUp 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  /* once a caption has come in (or came in while hidden on desktop), it just
+     sits in place, so switching layouts doesn't replay the slide-up */
+  .card-caption.is-waiting.is-settled {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Mobile only: card visuals use a square 1:1 crop */
+  @media (max-width: 640px) { html.is-mobile .card-image { aspect-ratio: 1 / 1; } }
+
+  /* Once the intro has played, elements that switch between hidden and shown
+     when the layout changes (desktop <-> mobile) appear at once instead of
+     replaying their intro animation */
+  html.intro-done .title-bar,
+  html.intro-done .col::after,
+  html.intro-done .fake_col::after {
+    animation: none;
+    transform: none;
+  }
+  html.is-mobile .name { color: transparent; }
+
+  /* Without backdrop-filter support, fall back to a near-solid bar */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .nav-fade, html.is-mobile .title-bar.has-glass {
+      background-color: rgba(22, 22, 24, .88);
+    }
   }
 
   .grid-container,
@@ -235,7 +752,7 @@
     }
 
     .description {
-      grid-column: 4 / 7;
+      grid-column: 4 / 6;
     }
   }
   @media (max-width: 740px) {
@@ -244,95 +761,92 @@
     }
 
     .description {
-      grid-column: 3 / 7;
+      grid-column: 4 / 6;
     }
   }
-  @media (max-width: 640px) {
-    .container {
+  /* Mobile layout: the script adds .is-mobile on narrow screens (640px and
+     under) and whenever the name is wider than one of the five columns */
+    html.is-mobile .container {
+      bottom: var(--peek); /* ends where the first card's peek begins */
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
     }
 
-    .footer {
+    /* bio sits centred between the name and the first card's peek */
+    html.is-mobile .container .description {
+      margin-top: auto;
+      margin-bottom: auto;
+    }
+
+    html.is-mobile .footer {
       display: flex;
+      align-items: center;
       flex-direction: row;
       margin-top: 3rem;
-      margin-bottom: -1px;
     }
 
-    .footer a {
+    html.is-mobile .footer a {
       font-family: 'NeuMontrealMedium', sans-serif;
        font-family: 'NeuMontrealMedium', sans-serif;
       font-size: 11px;
       font-weight: normal;
+      letter-spacing: normal;
       width: 33.33%;
     }
 
-    .footer a:nth-child(2) {
+    html.is-mobile .footer a:nth-child(2) {
       text-align: center;
     }
 
-    .footer a:nth-child(3) {
+    html.is-mobile .footer a:nth-child(3) {
       text-align: right;
     }
 
-    .footer a:last-child {
+    html.is-mobile .footer a:last-child {
       display: none;
     }
 
-    .grid-container {
+    html.is-mobile .grid-container {
       grid-template-columns: repeat(2, 1fr);
-      padding: 1rem;
+      padding: 1rem var(--gutter);
     }
 
-    .col:nth-child(2) {
-      overflow: hidden;
+    html.is-mobile .card-stack {
+      grid-column: 1 / -1;
+      gap: calc(32px * 2 / 3); /* two-thirds of the desktop gap */
     }
 
-    .col:nth-child(3) {
-      overflow: hidden;
+    html.is-mobile .project-info {
+      display: none;
     }
 
-    .col:nth-child(4) {
-      overflow: hidden;
-    }
 
-    .col:nth-child(5) {
-      overflow: hidden;
+    /* two full-height columns only, so the lines draw exactly as on desktop */
+    html.is-mobile .col:nth-child(n+3) {
+      display: none;
     }
-    .name {
+    html.is-mobile .name {
       font-family: 'NeuMontrealMedium', sans-serif;
       font-size: 40px;
       font-weight: normal;
       overflow: visible;
+      /* the box ends at the text's baseline (not below it), so the bio is
+         centred between the name's letters and the top of the first card */
+      margin-bottom: -0.2375em;
     }
 
-    .description {
+    html.is-mobile .description {
       font-family: 'NeuMontrealMedium', sans-serif;
       font-size: 15px;
-      line-height: 1.4;
+      line-height: 23px;
+      letter-spacing: 0.25px;
       font-weight: 500;
     }
 
-    .col {
-      border-right: .75px solid #2F2F36;
+    html.is-mobile {
+      --peek: 88px; /* first card peeks 16px less than on desktop */
     }
 
-    .fake_col {
-      border-left: .75px solid #2F2F36;
-    }
-
-   @keyframes lineFadeOut {
-    from {
-      opacity: 1;
-    }
-    to {
-      opacity: .75;
-    }
-  }
-
-  }
 
   </style>
 </head>
@@ -340,19 +854,44 @@
 <body>
   <div class="main">
     <div class="grid-container">
-      <div class="col animate__animated animate__fadeInDown animate__slow"></div>
-      <div class="col animate__animated animate__fadeInDown animate__slow"></div>
-      <div class="col animate__animated animate__fadeInDown animate__slow"></div>
-      <div class="col animate__animated animate__fadeInDown animate__slow"></div>
-      <div class="col animate__animated animate__fadeInDown animate__slow"></div>
-      <div class="col animate__animated animate__fadeInDown animate__slow"></div>
-      <div class="fake_col_container animate__animated animate__fadeInDown animate__slow">
+      <div class="col"></div>
+      <div class="col"></div>
+      <div class="col"></div>
+      <div class="col"></div>
+      <div class="col"></div>
+      <div class="fake_col_container">
         <div class="fake_col">
         </div>
       </div>
     </div>
     <div class="container">
-      <h1 class="name animate__animated animate__fadeIn animate_slow">Brandon Lal</h1>
+      <h1 class="name animate__animated animate__fadeIn animate_slow">Brandon <span class="kern-la">L</span>al</h1>
+      <div class="project-info" aria-live="polite">
+        <div class="project-info-item">
+          <h2 class="project-title">Reddit Ads in Search and Agentic Conversation</h2>
+          <p class="project-desc">A short line of supporting text for the card. Swap this for the real content.</p>
+        </div>
+        <div class="project-info-item">
+          <h2 class="project-title">Reddit Ads Core Formats</h2>
+          <p class="project-desc">A short line of supporting text for the card. Swap this for the real content.</p>
+        </div>
+        <div class="project-info-item">
+          <h2 class="project-title">LinkedIn Collaborative Posting</h2>
+          <p class="project-desc">A short line of supporting text for the card. Swap this for the real content.</p>
+        </div>
+        <div class="project-info-item">
+          <h2 class="project-title">LinkedIn Creator Monetization</h2>
+          <p class="project-desc">A short line of supporting text for the card. Swap this for the real content.</p>
+        </div>
+        <div class="project-info-item">
+          <h2 class="project-title">LinkedIn Content Creation and Consumption</h2>
+          <p class="project-desc">A short line of supporting text for the card. Swap this for the real content.</p>
+        </div>
+        <div class="project-info-item">
+          <h2 class="project-title">LinkedIn B2B Marketplaces and Enterprise Pages</h2>
+          <p class="project-desc">A short line of supporting text for the card. Swap this for the real content.</p>
+        </div>
+      </div>
       <p class="description animate__animated animate__fadeIn animate_slow">
         I’m a Senior Product Designer on the Reddit Ads Design team in NYC with 8+ years of experience turning complexity, business needs, and user goals into elegant products and systems.
         <br><br>Previously, at LinkedIn I lead flagship design efforts across content creation, consumption, and analytics—influencing product and engineering to shape vision, build high-fidelity prototypes, and scale systems used by hundreds of millions. Prior to that, I designed B2B marketplaces, corporate marketing tools, and enterprise analytics platforms.
@@ -360,12 +899,748 @@
         <br><br>"Of course design is about problem solving, but I cannot resist adding something personal." —Wim Crouwel
       </p>
     </div>
+    <div class="nav-fade animate__animated animate__fadeIn" aria-hidden="true"></div>
+    <div class="title-bar animate__animated animate__fadeIn" aria-hidden="true"><span>Brandon <span class="kern-la">L</span>al</span></div>
+    <div class="nav-line" aria-hidden="true"></div>
     <div class="footer animate__animated animate__fadeIn animate_slow">
       <a href="past-work.html" target="_blank" class="past-work">Past work</a>
       <a href="mailto:brandondavelal@gmail.com" target="_blank" class="email">Email</a>
       <a href="https://linkedin.com/in/brandonlal" target="_blank" class="linkedin">LinkedIn</a>
       <a href="https://instagram.com/brandonlal" target="_blank" class="ig">Instagram</a>
     </div>
+    <div class="card-row">
+      <!-- Placeholder content: replace with the real card copy -->
+      <div class="card-stack">
+        <div class="card">
+          <div class="card-image" role="img" aria-label="Project placeholder image"></div>
+        </div>
+        <div class="card">
+          <div class="card-image" role="img" aria-label="Project placeholder image"></div>
+        </div>
+        <div class="card">
+          <div class="card-image" role="img" aria-label="Project placeholder image"></div>
+        </div>
+        <div class="card">
+          <div class="card-image" role="img" aria-label="Project placeholder image"></div>
+        </div>
+        <div class="card">
+          <div class="card-image" role="img" aria-label="Project placeholder image"></div>
+        </div>
+        <div class="card">
+          <div class="card-image" role="img" aria-label="Project placeholder image"></div>
+        </div>
+      </div>
+    </div>
+    <section class="thanks">
+      <h2 class="visually-hidden">Thank you</h2>
+      <div class="thanks-track">
+        <div class="thanks-stage">
+          <canvas class="thanks-segments" aria-hidden="true"></canvas>
+          <canvas class="thanks-word" aria-hidden="true"></canvas>
+        </div>
+      </div>
+    </section>
   </div>
+  <script>
+    // Switch to the mobile layout on narrow screens, or whenever the name
+    // (at its desktop size) is wider than one of the five columns
+    (function () {
+      var root = document.documentElement;
+      var nameEl = document.querySelector('.name');
+      var box = document.querySelector('.container');
+      var ctx = document.createElement('canvas').getContext('2d');
+      function check() {
+        var cs = getComputedStyle(nameEl);
+        ctx.font = '32px ' + cs.fontFamily;
+        var nameW = ctx.measureText(nameEl.textContent.trim()).width;
+        var colW = Math.min(document.documentElement.clientWidth - 32, 1888) / 5;
+        var mobile = window.innerWidth <= 640 || nameW > colW;
+        if (root.classList.contains('is-mobile') !== mobile) {
+          // no fades on the project text while the layout swaps over
+          root.classList.add('layout-switch');
+          root.classList.toggle('is-mobile', mobile);
+          window.dispatchEvent(new Event('scroll'));
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () { root.classList.remove('layout-switch'); });
+          });
+        }
+      }
+      check();
+      window.addEventListener('resize', check);
+      // the intro ends once the name has faded in (3.5s delay + 1s fade)
+      setTimeout(function () { root.classList.add('intro-done'); }, 4600);
+      if (document.fonts) document.fonts.ready.then(check);
+    })();
+  </script>
+  <script>
+    // Fade the bio as the card list scrolls up over it.
+    (function () {
+      // Always start at the top on load/reload (browsers otherwise restore the
+      // last scroll position, which raises the cards and dims the bio)
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      window.scrollTo(0, 0);
+
+      var root = document.documentElement;
+      var cardRow = document.querySelector('.card-row');
+      var cards = document.querySelectorAll('.card');
+      var infoItems = document.querySelectorAll('.project-info-item');
+      // cards after the first wait out of sight until their turn to slide in
+      // Mobile captions: a copy of each project's title and description, placed
+      // right after its card (hidden on desktop, where the text sits in column 1)
+      var captions = [];
+      for (var cc = 0; cc < cards.length; cc++) {
+        var cap = document.createElement('div');
+        cap.className = 'card-caption';
+        if (infoItems[cc]) cap.innerHTML = infoItems[cc].innerHTML;
+        cards[cc].parentNode.insertBefore(cap, cards[cc].nextSibling);
+        captions.push(cap);
+      }
+      for (var w = 1; w < cards.length; w++) {
+        cards[w].classList.add('is-waiting');
+        captions[w].classList.add('is-waiting');
+        captions[w].addEventListener('animationend', function (e) {
+          e.currentTarget.classList.add('is-settled');
+        });
+      }
+      var titleBar = document.querySelector('.title-bar');
+      var titleBarFull = 0;
+      // a card's top on screen, ignoring its own entrance offset
+      // (offsetTop is measured from .card-row, the cards' positioned ancestor)
+      function cardTop(i) { return cardRow.getBoundingClientRect().top + cards[i].offsetTop; }
+      var bioEl = document.querySelector('.description');
+      var activeIndex = -2;
+      var MIN_ALPHA = 0;      // fully transparent
+      var END_AT = 0.25;      // ...once card 1's top reaches 25% down the window
+
+      function update() {
+        // The bio fades out once card 1's top comes within 32px of the bottom of
+        // the bio text, and back in when scrolling up past that point. (On short
+        // windows the bio already runs under the peeking card at load, so it
+        // stays visible until scrolling starts.)
+        var bioRange = document.createRange();
+        bioRange.selectNodeContents(bioEl);
+        var bioBottom = bioRange.getBoundingClientRect().bottom;
+        bioEl.classList.toggle('is-covered', window.scrollY > 0 && cardTop(0) <= bioBottom + 32);
+
+        // Mobile title bar: snaps to half height while the projects pass under
+        // it (from card 1 reaching it until the last caption has gone above it),
+        // full size otherwise. Measured against its full height so it doesn't flicker.
+        if (titleBar && titleBar.offsetHeight) {
+          // full height worked out from the name's line height (same 40px text)
+          // plus the bar's 9px + 10px padding, not read off the bar itself, which
+          // would give an in-between value mid-transition and make it flicker
+          titleBarFull = document.querySelector('.name').offsetHeight + 19;
+          var stackBox = cards[0].parentNode;
+          var listBottom = cardRow.getBoundingClientRect().top + stackBox.offsetTop + stackBox.offsetHeight;
+          titleBar.classList.toggle('is-compact', cardTop(0) <= titleBarFull && listBottom > titleBarFull);
+          // its glass background comes in as the bio starts to fade out
+          titleBar.classList.toggle('has-glass', bioEl.classList.contains('is-covered'));
+        }
+
+        // Show the info for the last card whose top has risen to the top of the
+        // project text, so each title appears (and swaps) as its card reaches it
+        var infoBox = document.querySelector('.project-info');
+        var threshold = (infoBox ? infoBox.getBoundingClientRect().top : window.innerHeight * END_AT) + 0.5;
+        var next = -1;
+        // The first project's text shows when card 1's top reaches the top of the
+        // text; each later swap happens when the next card's top reaches the
+        // bottom of the text currently showing (the previous project's)
+        for (var i = 0; i < cards.length; i++) {
+          var line = i === 0 ? threshold : infoItems[i - 1].getBoundingClientRect().bottom + 0.5;
+          if (cardTop(i) <= line) next = i;
+        }
+        // On tall windows the last card can't scroll up to 25%, so the bottom
+        // of the page also counts as reaching it
+        var atBottom = window.scrollY + window.innerHeight >= root.scrollHeight - 2;
+        var lastBottom = cardTop(cards.length - 1) + cards[cards.length - 1].offsetHeight;
+        if (atBottom && next >= 0 && lastBottom > threshold) next = cards.length - 1;
+        // The last project's text goes once its card's bottom rises above the text's bottom
+        var lastText = infoItems[infoItems.length - 1];
+        if (next === cards.length - 1 && lastText &&
+            lastBottom <= lastText.getBoundingClientRect().bottom) next = -1;
+        // Each next card slides up into place once its resting top has risen
+        // to 16px above the nav bar (8px on desktop, so it comes in a little
+        // sooner); once in, cards stay in when scrolling up
+        var navBar = parseFloat(getComputedStyle(root).getPropertyValue('--nav-fade')) || 0;
+        var revealGap = root.classList.contains('is-mobile') ? 16 : 8;
+        var revealLine = window.innerHeight - navBar - revealGap;
+        for (var k = 1; k < cards.length; k++) {
+          if (cardTop(k) <= revealLine) {
+            cards[k].classList.add('is-in');
+            captions[k].classList.add('is-in');
+            // hidden (desktop layout): no slide-up to wait for
+            if (!captions[k].offsetParent) captions[k].classList.add('is-settled');
+          }
+        }
+        if (next !== activeIndex) {
+          activeIndex = next;
+          for (var j = 0; j < infoItems.length; j++) {
+            infoItems[j].classList.toggle('is-active', j === next);
+          }
+        }
+      }
+
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+
+      function toTop() {
+        window.scrollTo(0, 0);
+        update();
+      }
+      window.addEventListener('load', toTop);
+      window.addEventListener('pageshow', toTop);
+      update();
+    })();
+  </script>
+  <script>
+    // "Thank you." end section. The word follows the last card, scrolls up and
+    // locks 18px above the nav bar. Scrolling on keeps moving the cards up, and
+    // cropped copies of the word fade in above it as room opens up.
+    // Drawn on canvas so the word spans the site width exactly (ink edge to
+    // ink edge) and each copy can be cropped.
+    (function () {
+      var TEXT = 'THANK YOU';
+      var FONT = 'NeuMontrealSemiBold';
+      var COLOR = [239, 239, 239];
+      // Three window heights after the copies are all in, scrolling on blends the
+      // page to deep blue and the word and its copies to warm tones:
+      // red-orange at the bottom up to yellow
+      var COLOR_SHIFT = false;        // turned off for now: set to true to bring back
+                                      // the hold + color blend (and its extra scrolling)
+      var BG_FROM = [22, 22, 24];     // site grey #161618
+      var BG_TO = [0, 0, 192];        // blue #0000C0
+      var PALETTE = [                 // word, then copies from the bottom up
+        [255, 0, 0],                  // red #FF0000
+        [255, 64, 0],                 // red-orange #FF4000
+        [255, 96, 0],                 // between red-orange and orange #FF6000
+        [255, 128, 0],                // orange #FF8000
+        [255, 192, 0]                 // yellow #FFC000
+      ];
+      var navFade = document.querySelector('.nav-fade');
+      var TAPER = 4;             // fewest copies above the word (5 layers with it)
+      var MAX_CROP = 0.86;       // lowest copy shows 86% of the word's height...
+      var MIN_CROP = 0.30;       // ...the top copy about 30%
+      var GAP = 16;              // px gap between rows
+      var CLEAR = 16;            // room to leave below the last card
+      var FADE = 90;             // px of scrolling over which a copy fades in
+      var CARD_GAP = 32;         // gap between the last card and the word (CSS)
+
+      var root = document.documentElement;
+      var track = document.querySelector('.thanks-track');
+      var stage = document.querySelector('.thanks-stage');
+      var wordCanvas = stage.querySelector('.thanks-word');
+      var segCanvas = stage.querySelector('.thanks-segments');
+      var wctx = wordCanvas.getContext('2d');
+      var sctx = segCanvas.getContext('2d');
+      var cards = document.querySelectorAll('.card');
+      var nameEl = document.querySelector('.name');
+      var L = null;
+
+      function setFont(ctx, size) {
+        ctx.font = size + 'px ' + FONT + ', sans-serif';
+        if ('letterSpacing' in ctx) ctx.letterSpacing = (-0.02 * size) + 'px';
+      }
+
+      // Custom kerning: space removed after the letter at each index, as a
+      // share of the font size; negative adds space
+      // (T|H 2%, H|A and A|N 0.5%, N|K 6%, Y|O 9.75%, O|U 2.25% wider)
+      var KERN = { 0: 0.02, 1: 0.005, 2: 0.005, 3: 0.06, 6: 0.0975, 7: -0.0225 };
+
+      // Letter positions and ink bounds at a given size (font already set)
+      function measure(ctx, size) {
+        var xs = [], left = 0, right = 0, asc = 0, desc = 0, shift = 0;
+        for (var i = 0; i < TEXT.length; i++) {
+          var x = ctx.measureText(TEXT.slice(0, i)).width - shift;
+          var g = ctx.measureText(TEXT[i]);
+          xs.push(x);
+          if (i === 0) left = x - g.actualBoundingBoxLeft;
+          if (TEXT[i] !== ' ') right = x + g.actualBoundingBoxRight;
+          asc = Math.max(asc, g.actualBoundingBoxAscent);
+          desc = Math.max(desc, g.actualBoundingBoxDescent);
+          shift += (KERN[i] || 0) * size;
+        }
+        return { xs: xs, left: left, inkW: right - left, asc: asc, desc: desc };
+      }
+
+      function drawRow(ctx, top, h) {
+        // Shows the top of the word, cropped at the row's bottom
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, top, L.W, h);
+        ctx.clip();
+        for (var i = 0; i < TEXT.length; i++) {
+          if (TEXT[i] !== ' ') ctx.fillText(TEXT[i], L.xs[i] - L.left, top + L.asc);
+        }
+        ctx.restore();
+      }
+
+      function layout() {
+        var W = stage.clientWidth;
+        if (!W) return;
+        var dpr = window.devicePixelRatio || 1;
+        var navH = parseFloat(getComputedStyle(root).getPropertyValue('--nav-fade')) || 0;
+
+        // Size the text so its ink spans exactly the site width
+        setFont(wctx, 100);
+        var m = measure(wctx, 100);
+        var size = 100 * W / m.inkW;
+        setFont(wctx, size);
+        m = measure(wctx, size);
+        var asc = m.asc;
+        var H = Math.ceil(asc + m.desc);
+        // two-thirds of the gap in the two-column mobile layout
+        var gap = root.classList.contains('is-mobile') ? GAP * 2 / 3 : GAP;
+        var lockTop = window.innerHeight - navH - 18 - H;
+
+        // Copies fill the room between the word and the name (or the mobile
+        // title bar), 8px clear of it. Always at least four copies (five layers
+        // with the word). Their heights step down evenly from 86% of the word,
+        // like the original five-layer design; taller windows get more copies,
+        // with the count chosen so the top copy lands as close to 30% as it can.
+        var bar = document.querySelector('.title-bar');
+        var nameBottom = Math.max(nameEl ? nameEl.getBoundingClientRect().bottom : 0,
+                                  bar && bar.offsetHeight ? bar.getBoundingClientRect().top +
+                                    bar.offsetHeight * (bar.classList.contains('is-compact') ? 2 : 1) : 0);
+        var room = lockTop - nameBottom - 8;
+        var best = null;
+        for (var c = TAPER; c <= 60; c++) {
+          // top crop that makes c evenly stepped copies fill the room exactly
+          var top = 2 * (room - c * (gap + 4)) / (c * H) - MAX_CROP;
+          if (top > MAX_CROP) continue;      // too few copies for this much room
+          if (top < 0.08) break;             // copies would get too thin
+          if (!best || Math.abs(top - MIN_CROP) < Math.abs(best.top - MIN_CROP)) best = { c: c, top: top };
+        }
+        var factors = [];
+        if (best) {
+          for (var i = 0; i < best.c; i++) factors.push(MAX_CROP - (MAX_CROP - best.top) * i / (best.c - 1));
+        } else {
+          // short window: four copies, 86% -> 30%, scaled down together to fit
+          var sum = 0;
+          for (var i2 = 0; i2 < TAPER; i2++) { factors.push(MAX_CROP - (MAX_CROP - MIN_CROP) * i2 / (TAPER - 1)); sum += factors[i2]; }
+          var k = Math.min(1, Math.max((room - TAPER * (gap + 4)) / (sum * H), 0.05));
+          factors = factors.map(function (f) { return f * k; });
+        }
+        var rows = [], S = 0;
+        for (var j = 0; j < factors.length; j++) {
+          var h = factors[j] * H + 4; // each copy 4px taller than its crop
+          S += gap + h;
+          rows.push({ h: h, need: S }); // need: distance from the word's top to this row's top
+        }
+        var n = rows.length;
+        S = Math.ceil(S);
+
+        // Scrolling after the word locks: enough for the last copy to fade in fully
+        // (+24px so the top copy is fully in before the very end of the page)
+        // and always far enough that the last card has left the top of the window
+        var segD = Math.max(Math.ceil(Math.max(S + CLEAR + FADE, lockTop) - CARD_GAP + 24), 0);
+        // Then three full window heights of scrolling with no change, then the
+        // color blend over half a window height, ending at the end of the page
+        var hold = COLOR_SHIFT ? 3 * window.innerHeight : 0;
+        var blend = COLOR_SHIFT ? Math.round(0.5 * window.innerHeight) : 0;
+        var D = segD + hold + blend;
+
+        stage.style.height = H + 'px';
+        stage.style.top = lockTop + 'px';
+        track.style.height = (H + D) + 'px';
+
+        wordCanvas.width = Math.round(W * dpr);
+        wordCanvas.height = Math.round(H * dpr);
+        segCanvas.style.height = S + 'px';
+        segCanvas.width = Math.round(W * dpr);
+        segCanvas.height = Math.max(Math.round(S * dpr), 1);
+
+        L = { W: W, dpr: dpr, size: size, left: m.left, xs: m.xs, asc: asc,
+              H: H, rows: rows, S: S, segD: segD, hold: hold, blend: blend };
+        draw();
+      }
+
+      function mix(a, b, t) {
+        return [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * t); });
+      }
+      function rgb(c) { return 'rgb(' + c.join(', ') + ')'; }
+
+      function draw() {
+        if (!L) return;
+        // Room between the last card and the word
+        // (measured from the last card's resting spot, so its slide-in doesn't count)
+        // (the bottom of the card list: the last card, or its caption on mobile)
+        var stackEl = document.querySelector('.card-stack');
+        var lastBottom = document.querySelector('.card-row').getBoundingClientRect().top +
+                         stackEl.offsetTop + stackEl.offsetHeight;
+        var space = stage.getBoundingClientRect().top - lastBottom;
+
+        // Color blend: starts three window heights after the last copy is in
+        var t = 0;
+        if (COLOR_SHIFT) {
+          t = Math.min(Math.max((space - CARD_GAP - L.segD - L.hold) / L.blend, 0), 1);
+          t = t * t * (3 - 2 * t); // ease in and out
+          var bg = mix(BG_FROM, BG_TO, t);
+          root.style.setProperty('--site-bg', rgb(bg));
+          navFade.style.backgroundColor = t > 0 ? 'rgba(' + bg.join(', ') + ', .8)' : '';
+        }
+
+        // The word stays hidden while it rises, then fades in just before it locks in place
+        var lock = window.innerHeight - (parseFloat(getComputedStyle(root).getPropertyValue('--nav-fade')) || 0) - 18 - L.H;
+        wordCanvas.classList.toggle('is-in', stage.getBoundingClientRect().top <= lock + 48); // starts 48px before it locks
+
+        wctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
+        wctx.clearRect(0, 0, L.W, L.H);
+        setFont(wctx, L.size);
+        wctx.fillStyle = rgb(mix(COLOR, PALETTE[0], t));
+        drawRow(wctx, 0, L.H);
+
+        // Each copy fades in (on a timer) once the cards have cleared its spot.
+        // On the way back up its fade-out follows the scroll instead, reaching 0
+        // just as the last card's bottom meets the copy, so they never collide.
+        for (var i = 0; i < L.rows.length; i++) {
+          var gapToCard = space - L.rows[i].need;   // last card's bottom to this copy's top
+          rowTarget[i] = gapToCard - CLEAR > 0 ? 1 : 0;
+          rowCap[i] = Math.min(Math.max(gapToCard / CLEAR, 0), 1);
+          if (rowAlpha[i] === undefined) rowAlpha[i] = 0;
+          rowAlpha[i] = Math.min(rowAlpha[i], rowCap[i]);
+        }
+        lastT = t;
+        renderRows();
+        if (!rowAnim && rowAlpha.some(function (a, i) { return a !== rowTarget[i]; })) {
+          rowAnim = true;
+          rowPrev = performance.now();
+          requestAnimationFrame(stepRows);
+        }
+      }
+
+      var rowAlpha = [], rowTarget = [], rowCap = [], rowAnim = false, rowPrev = 0, lastT = 0;
+      var ROW_FADE_MS = 450;
+
+      function stepRows(now) {
+        var d = (now - rowPrev) / ROW_FADE_MS;
+        rowPrev = now;
+        var moving = false;
+        for (var i = 0; i < rowTarget.length; i++) {
+          var a = rowAlpha[i], g = rowTarget[i];
+          if (a < g) a = Math.min(g, a + d); else if (a > g) a = Math.max(g, a - d);
+          a = Math.min(a, rowCap[i] === undefined ? 1 : rowCap[i]);
+          if (g > a && a >= (rowCap[i] === undefined ? 1 : rowCap[i])) g = a; // held back by the scroll
+          rowAlpha[i] = a;
+          if (a !== g) moving = true;
+        }
+        renderRows();
+        if (moving) requestAnimationFrame(stepRows); else rowAnim = false;
+      }
+
+      function renderRows() {
+        if (!L) return;
+        sctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
+        sctx.clearRect(0, 0, L.W, L.S);
+        setFont(sctx, L.size);
+        for (var i = 0; i < L.rows.length; i++) {
+          var a = rowAlpha[i] || 0;
+          if (a <= 0) continue;
+          sctx.globalAlpha = a * a * (3 - 2 * a); // ease in and out
+          sctx.fillStyle = rgb(mix(COLOR, PALETTE[Math.min(i + 1, PALETTE.length - 1)], lastT));
+          var r = L.rows[i];
+          drawRow(sctx, L.S - r.need, r.h);
+        }
+        sctx.globalAlpha = 1;
+      }
+
+      window.addEventListener('scroll', draw, { passive: true });
+      window.addEventListener('resize', layout);
+      (document.fonts ? document.fonts.load('100px ' + FONT) : Promise.resolve())
+        .then(layout, layout);
+      window.addEventListener('load', layout);
+    })();
+  </script>
+  <script>
+    // Card fills: each card renders its tone as light moving through sheer
+    // fabric (domain-warped noise folded into soft diagonal streaks).
+    // Falls back to the CSS streaks if WebGL isn't available.
+    (function () {
+      var VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+      var FRAG = [
+        '#extension GL_OES_standard_derivatives : enable',
+        'precision mediump float;',
+        'uniform vec2 res;uniform float time;uniform float seed;',
+        'uniform float ang;uniform vec2 stretch;uniform float freq;',
+        'uniform vec3 cTone,cHi,cLo,cAcc,c3;',
+        'float hash(float n){return fract(sin(n*127.1+seed*3.7)*43758.5453);}',
+        'float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);',
+        ' float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5453);',
+        ' float c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5453),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5453);',
+        ' return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}',
+        'float t;',
+        'float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<3;i++){v+=a*vnoise(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}',
+        // an irregular mass of light or shade: elongated, with a different falloff
+        // on each side (one edge can be crisp while the other melts away) and its
+        // own softness (k: low = hazy, high = firmer edge)
+        'float mass(vec2 p,vec2 c,float a,float lx,float ly1,float ly2,float k){vec2 d=p-c;',
+        ' d=vec2(d.x*cos(a)+d.y*sin(a),-d.x*sin(a)+d.y*cos(a));',
+        ' float ly=d.y>0.?ly1:ly2;',
+        ' float r=sqrt(d.x*d.x/(lx*lx)+d.y*d.y/(ly*ly));',
+        ' return exp(-pow(r,k));}',
+        // wandering values: smooth noise over time, never back-and-forth
+        'float wn(float k){return vnoise(vec2(t*.9,k*3.17));}',
+        'vec2 wander(float k){return (vec2(wn(k),wn(k+17.3))*2.-1.)*2.7;}', // 2.7: forms travel further
+        // a curved swath of color: elongated, bent into an arc, its edge wavering;
+        // soft runs from crisp (.15) to hazy (.9)
+        'float sw(vec2 p,vec2 c,float a,float len,float wid,float soft,float k){',
+        ' vec2 d=p-c;d=vec2(d.x*cos(a)+d.y*sin(a),-d.x*sin(a)+d.y*cos(a));',
+        ' d.y+=(hash(k*5.1)-.5)*.6*d.x*d.x;',
+        ' float wob=(vnoise(vec2(d.x*1.8+k*5.,t*.6+k))-.5)*2.;',
+        ' float w=wid*(1.+.4*wob);',
+        ' float e=sqrt(d.y*d.y/(w*w)+d.x*d.x/(len*len));',
+        ' return 1.-smoothstep(1.-soft,1.+soft,e);}',
+        // a broad field with a torn, ragged edge (n points into it)
+        'float field(vec2 p,vec2 n,float o,float soft,float k){n=normalize(n);vec2 tg=vec2(-n.y,n.x);',
+        ' float along=dot(p,tg);',
+        ' float rag=(fbm(vec2(along*2.6+k*3.,t*.5+k))-.5)*.45+(vnoise(vec2(along*9.+k,t+k))-.5)*.08;',
+        ' return smoothstep(-soft,soft,dot(p,n)-o+rag);}',
+        // a lobed mass: an irregular rounded outline that slowly changes
+        'float blob(vec2 p,vec2 c,float a,vec2 sz,float soft,float k){vec2 d=p-c;',
+        ' d=vec2(d.x*cos(a)+d.y*sin(a),-d.x*sin(a)+d.y*cos(a))/sz;',
+        ' float an=atan(d.y,d.x);',
+        ' float r=length(d)*(1.+.22*sin(an*2.+k+t*.7)+.14*sin(an*3.-k*1.7+t*.5)+.08*sin(an*5.+k*2.3));',
+        ' return 1.-smoothstep(1.-soft,1.+soft,r);}',
+        // an angular folded shard: a skewed quad with one notched, wavering edge
+        'float shard(vec2 p,vec2 c,float a,vec2 sz,float soft,float k){vec2 d=p-c;',
+        ' d=vec2(d.x*cos(a)+d.y*sin(a),-d.x*sin(a)+d.y*cos(a));',
+        ' d.x+=d.y*(hash(k*3.3)-.5)*1.6;',
+        ' d/=sz;',
+        ' d.y+=(vnoise(vec2(d.x*2.2+k,t*.6))-.5)*.5;',
+        ' float e=max(abs(d.x)*.85+abs(d.y)*.3,abs(d.y));',
+        ' return 1.-smoothstep(1.-soft,1.+soft,e);}',
+        // the figure: one large fluid form whose outline slowly flows; crisp on one
+        // side, melting away on the other; rr returns how far in from the edge
+        'float figure(vec2 p,vec2 c,float a,vec2 sz,float k,out float rr){vec2 d=p-c;',
+        ' d=vec2(d.x*cos(a)+d.y*sin(a),-d.x*sin(a)+d.y*cos(a))/sz;',
+        ' float an=atan(d.y,d.x);',
+        ' float r=length(d)*(1.+mix(.04,.26,hash(k))*sin(an*2.+k+t*.6)+mix(.03,.16,hash(k+1.))*sin(an*3.-k*1.3+t*.45)+mix(0.,.08,hash(k+2.))*sin(an*5.+k*2.));',
+        ' r+=(fbm(d*.9+vec2(k,t*.4))-.5)*.25;',
+        ' rr=r;',
+        ' float soft=mix(.16,.6,.5+.5*sin(an-1.2+k));',
+        ' return 1.-smoothstep(1.-soft,1.+soft,r);}',
+        // a tapered teardrop: full at one end, thinning to a tail, its spine gently bent
+        'float tear(vec2 p,vec2 c,float a,float len,float wid,float k,out float rr){vec2 d=p-c;',
+        ' d=vec2(d.x*cos(a)+d.y*sin(a),-d.x*sin(a)+d.y*cos(a));',
+        ' float tp=clamp(.5+.5*d.x/len,0.,1.);',
+        ' d.y+=.1*sin(d.x*2.2+t*.5+k);',
+        ' float w=wid*(.22+.78*smoothstep(0.,.85,tp))*(1.+.12*sin(d.x*3.+t*.6+k));',
+        ' float r=length(vec2(d.x/len,d.y/w));',
+        ' r+=(fbm(d*1.2+vec2(k,t*.4))-.5)*.2;',
+        ' rr=r;',
+        ' float soft=mix(.16,.55,smoothstep(-.1,.1,d.y));',
+        ' return 1.-smoothstep(1.-soft,1.+soft,r);}',
+        // paint a form: deep core, neighboring hue toward the edge, optional light along the rim
+        'vec3 paint(vec3 col,float F,float fr,vec3 core,vec3 edge,float lit){',
+        ' float face=smoothstep(-.2,.9,dot(normalize(vec2(dFdx(fr),dFdy(fr))+1e-5),vec2(-.7,.7)));',
+        ' vec3 e=mix(col,edge,.62);',                                  // the rim takes in the ground beneath it
+        ' vec3 c=mix(e,core,smoothstep(1.,.2,fr));',
+        ' c=mix(c,core*.8,smoothstep(.55,0.,fr)*.6);',
+        ' c=mix(c,mix(cHi,vec3(1.),.3),smoothstep(.55,.95,fr)*(1.-smoothstep(.95,1.1,fr))*lit*face*.75);',
+        ' float glow=smoothstep(1.75,.95,fr)*(1.-F)*.3;',               // its color bleeds softly into the ground
+        ' col=mix(col,mix(col,edge,.8),glow);',
+        ' return mix(col,c,F);}',
+        // the whole composition, painted at one point
+        'vec3 comp(vec2 q,float a,vec2 N,vec2 D,float sy){',
+        ' vec3 base=mix(cHi,vec3(1.),.3);',
+        // ground: a soft field moving from the main color through pale light to the contrasting hue
+        ' vec3 col=base;',
+        ' col=mix(col,cTone,field(q,-N,-.15+wander(11.).x*.1,.4,11.)*.85);',
+        ' col=mix(col,c3,field(q,N+.3*sy*D,.32+wander(12.).x*.1,.35,12.)*.7);',
+        ' col=mix(col,base,sw(q,.05*N+wander(20.)*.15,a+.05,1.2,.16,.85,20.)*.45);',
+        // each card gets its own kind of composition
+        ' float id=floor(seed/7.31+.5);',
+        ' vec2 fc=-.3*N-.1*sy*D+wander(18.)*.12;',
+        ' float fa=a+.25+(wn(17.)-.5)*.4,gs=.9+.2*wn(19.);',
+        ' float fr,fr2;',
+        ' if(id<.5){',                                            // crescent: a form with a bite taken out
+        '  vec2 cc=fc*.35+.1*sy*D;',
+        '  float F=figure(q,cc,fa,vec2(.8,.6)*gs,3.,fr);',
+        '  float H=figure(q,cc+(.4*N+.14*D)*(.85+.3*wn(26.)),fa+.3,vec2(.5,.4)*gs,4.,fr2);',
+        '  col=paint(col,F*(1.-H*.92),fr,cLo,cAcc,1.);',
+        ' }else if(id<1.5){',                                     // an oversized form entering from the edge
+        '  float F=figure(q,fc-.5*N+.2*sy*D,fa-.2,vec2(1.,.68)*gs,5.,fr);',
+        '  col=paint(col,F,fr,cLo,cAcc,0.);',
+        '  col=paint(col,figure(q,.4*N-.12*sy*D+wander(27.)*.12,fa+.7,vec2(.56,.4)*(.9+.2*wn(31.)),6.,fr2)*.92,fr2,c3*.78,c3,.5);',
+        ' }else if(id<2.5){',                                     // two forms overlapping
+        '  float F=figure(q,fc-.08*sy*D,fa,vec2(.74,.4)*gs,7.,fr);',
+        '  col=paint(col,F,fr,cLo,cAcc,.5);',
+        '  float G=figure(q,fc+.46*N+.42*sy*D+wander(28.)*.15,fa-1.3,vec2(.3,.24)*(1.1-.2*wn(29.)),8.,fr2);',
+        '  col=mix(col,paint(col,G,fr2,c3*.8,c3,.4),.82);',
+        ' }else if(id<3.5){',                                     // a tapered teardrop and a small counterform
+        '  float F=tear(q,fc*.6-.05*sy*D,fa+.15*sy,.85*gs,.38,12.,fr);',
+        '  col=paint(col,F,fr,cLo,cAcc,.8);',
+        '  col=paint(col,figure(q,.3*N+.28*sy*D+wander(32.)*.1,fa-.9,vec2(.3,.22)*(.9+.2*wn(33.)),13.,fr2)*.9,fr2,c3*.8,c3,.4);',
+        ' }else if(id<4.5){',                                     // one rounded form, lit along its rim
+        '  float F=figure(q,-.34*N+.18*sy*D+wander(18.)*.1,fa+.5,vec2(.62,.42)*gs,9.,fr);',
+        '  col=paint(col,F,fr,cLo,cAcc,1.);',
+        '  col=paint(col,figure(q,.4*N-.3*sy*D+wander(34.)*.12,fa-.6,vec2(.38,.27)*(.9+.2*wn(35.)),14.,fr2)*.9,fr2,c3*.8,c3,.4);',
+        '  col=paint(col,figure(q,.05*N+.55*sy*D+wander(36.)*.1,fa+1.2,vec2(.14,.1),15.,fr2)*.8,fr2,cAcc*.9,cAcc,0.);',
+        ' }else{',                                                // a form with a small satellite
+        '  float F=figure(q,fc,fa,vec2(.72,.44)*gs,10.,fr);',
+        '  col=paint(col,F,fr,cLo,cAcc,.3);',
+        '  col=mix(col,mix(cHi,vec3(1.),.35),sw(q,fc+.2*N-.15*D+wander(21.)*.08,fa-.5,.35,.05,.6,21.)*.5*F);',
+        '  col=paint(col,figure(q,fc+.7*sy*D+.25*N+wander(30.)*.1,fa+.9,vec2(.2,.14),11.,fr2),fr2,cLo,cAcc,.6);',
+        ' }',
+        ' return col;}',
+        'void main(){',
+        ' vec2 uv=gl_FragCoord.xy/res;',
+        ' vec2 p=(uv-.5)*vec2(res.x/res.y,1.)*stretch.x;',
+        ' t=time*.085+seed*1.7;',
+        // the whole space slowly tilts, turns and moves nearer and farther
+        ' vec2 tilt=wander(50.)*.35;p=p/(1.+dot(p,tilt));',
+        ' float rr=(wn(60.)-.5)*1.2;p=mat2(cos(rr),-sin(rr),sin(rr),cos(rr))*p;',
+        ' p*=.8+.4*wn(61.);',
+        ' vec2 wv=vec2(fbm(p*.6+vec2(seed,t*.6)),fbm(p*.6+vec2(3.3-t*.5,seed)))-.5;',
+        ' vec2 q=p+wv*.46;',
+        ' float s=hash(1.)>.5?1.:-1.,sy=hash(2.)>.5?1.:-1.;',
+        ' float a=ang+(wn(30.)-.5)*.5;',
+        ' vec2 D=vec2(cos(a),sin(a)),N=vec2(-sin(a),cos(a))*s;',
+        // smudge: average samples dragged along a direction that flows across the card
+        // gesture: the stroke's direction swings across the card, and its length
+        // runs from long drags to almost nothing
+        ' float ga=a+(fbm(p*.7+vec2(seed*2.,t*.35))-.5)*3.2;',
+        ' vec2 gd=vec2(cos(ga),sin(ga)),gp=vec2(-gd.y,gd.x);',
+        ' float gl=pow(smoothstep(.25,.85,fbm(p*.55+vec2(t*.3,seed))),1.1)*.55+.015;',
+        // bristle streaks running along each stroke
+        ' float along=dot(p,gd),across=dot(p,gp);',
+        // spacing, strength and length all wander, so no two strokes look alike
+        ' float bf=mix(12.,42.,vnoise(p*.9+seed+t*.2));',
+        ' float bs=smoothstep(.2,.8,vnoise(p*.8-seed+vec2(t*.25,0.)));',
+        ' float b1=vnoise(vec2(across*bf,along*.32+t*.4));b1=b1*b1*(3.-2.*b1);',
+        ' float b2=vnoise(vec2(across*bf*2.3+7.,along*.55-t*.3));',
+        ' float br=((b1-.5)*.1+(b2-.5)*.02)*(.3+.7*bs);',
+        // flow: color travels along each stroke. Two phases half a cycle apart
+        // crossfade, so the movement keeps going without ever jumping back
+        ' float T=time*.08+seed;',
+        ' float ph1=fract(T),ph2=fract(T+.5);',
+        ' float w1=1.-abs(ph1*2.-1.);',
+        ' float fl=.12+gl*.8;',
+        ' vec2 a1=gd*(ph1-.5)*fl,a2=gd*(ph2-.5)*fl;',
+        ' vec3 c1=vec3(0.),c2=vec3(0.);',
+        ' for(int i=0;i<4;i++){float f=(float(i)-1.5)/1.5;',
+        '  vec2 o=gd*gl*f*(1.+.3*f*f)+gp*br*(.4+abs(f));',
+        '  c1+=comp(q+o-a1,a,N,D,sy);',
+        '  c2+=comp(q+o+gd*gl*.25-a2,a,N,D,sy);}',
+        ' vec3 col=mix(c2,c1,w1)/4.;',
+        ' gl_FragColor=vec4(col,1.);',
+        '}'
+      ].join('\n');
+
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var SCALE = 0.4; // render below full resolution; it's blurred anyway
+      // Each card's fold direction (radians), stretch and fold frequency
+      var FORMS = [   // each card's beam direction (radians) and zoom
+        { ang: -0.75, sx: 1.0, sy: 1.0, freq: 1.0 },
+        { ang:  0.55, sx: 1.2, sy: 1.0, freq: 1.0 },
+        { ang: -1.05, sx: 0.9, sy: 1.0, freq: 1.0 },
+        { ang:  0.95, sx: 1.1, sy: 1.0, freq: 1.0 },
+        { ang: -0.35, sx: 1.0, sy: 1.0, freq: 1.0 },
+        { ang:  0.25, sx: 1.3, sy: 1.0, freq: 1.0 }
+      ];
+      var items = [];
+
+      function hex(v) {
+        v = (v || '').trim().replace('#', '');
+        if (v.length !== 6) return [0, 0, 0];
+        return [0, 2, 4].map(function (i) { return parseInt(v.substr(i, 2), 16) / 255; });
+      }
+
+      function setup(el, idx) {
+        // which visual each card shows (by its original number), so the
+        // assets can be reordered without changing the project content
+        idx = ASSET_ORDER[idx];
+        var canvas = document.createElement('canvas');
+        var gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+        if (gl) gl.getExtension('OES_standard_derivatives');
+        if (!gl) return null;
+        function sh(type, src) {
+          var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+          return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+        }
+        var vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG);
+        if (!vs || !fs) return null;
+        var prog = gl.createProgram();
+        gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+        gl.useProgram(prog);
+        var buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        var loc = gl.getAttribLocation(prog, 'a');
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+        var cs = getComputedStyle(el);
+        var u = function (n) { return gl.getUniformLocation(prog, n); };
+        gl.uniform3fv(u('cTone'), hex(cs.getPropertyValue('--tone')));
+        gl.uniform3fv(u('cHi'), hex(cs.getPropertyValue('--hi')));
+        gl.uniform3fv(u('cLo'), hex(cs.getPropertyValue('--lo')));
+        gl.uniform3fv(u('cAcc'), hex(cs.getPropertyValue('--accent')));
+        gl.uniform3fv(u('c3'), hex(cs.getPropertyValue('--c3')));
+        gl.uniform1f(u('seed'), idx * 7.31);
+        var f = FORMS[idx % FORMS.length];
+        gl.uniform1f(u('ang'), f.ang);
+        gl.uniform2f(u('stretch'), f.sx, f.sy);
+        gl.uniform1f(u('freq'), f.freq);
+        el.insertBefore(canvas, el.firstChild);
+        el.classList.add('has-shader');
+        return { el: el, canvas: canvas, gl: gl, uRes: u('res'), uTime: u('time'),
+                 visible: false, offset: idx * 13.7 };
+      }
+
+      var ASSET_ORDER = [5, 4, 3, 1, 2, 0];
+
+      function size(it) {
+        var w = Math.max(1, Math.round(it.canvas.clientWidth * SCALE));
+        var h = Math.max(1, Math.round(it.canvas.clientHeight * SCALE));
+        if (it.canvas.width !== w || it.canvas.height !== h) {
+          it.canvas.width = w; it.canvas.height = h;
+          it.gl.viewport(0, 0, w, h);
+          it.gl.uniform2f(it.uRes, w, h);
+        }
+      }
+
+      function render(it, t) {
+        size(it);
+        it.gl.uniform1f(it.uTime, t + it.offset);
+        it.gl.drawArrays(it.gl.TRIANGLES, 0, 3);
+      }
+
+      document.querySelectorAll('.card-image').forEach(function (el, i) {
+        var it = setup(el, i);
+        if (it) items.push(it);
+      });
+      if (!items.length) return;
+
+      var start = performance.now();
+      if (reduce) {
+        items.forEach(function (it) { render(it, 0); });
+        window.addEventListener('resize', function () { items.forEach(function (it) { render(it, 0); }); });
+        return;
+      }
+
+      // Only animate cards that are on screen
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            items.forEach(function (it) { if (it.el === e.target) it.visible = e.isIntersecting; });
+          });
+        }, { rootMargin: '100px' });
+        items.forEach(function (it) { io.observe(it.el); render(it, 0); });
+      } else {
+        items.forEach(function (it) { it.visible = true; });
+      }
+
+      // The motion plays forward for LOOP seconds, eases to a stop, then plays
+      // back in reverse to the start, and loops (no jump at either end)
+      var LOOP = 30;
+      function frame(now) {
+        var sec = (now - start) / 1000;
+        var t = LOOP * (1 - Math.cos(Math.PI * sec / LOOP)) / 2;
+        for (var i = 0; i < items.length; i++) if (items[i].visible) render(items[i], t);
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
 </body>
 </html>
