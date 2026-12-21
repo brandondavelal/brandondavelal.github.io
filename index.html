@@ -654,9 +654,9 @@
     letter-spacing: 0.22px;
     margin-top: 6px;
   }
-  /* Phone: the same type and panel padding scaled by 21/26 (0.81) */
+  /* Phone: the same type scaled by 21/26 (0.81); panel padding that plus 4px */
   @media (max-width: 640px) {
-    html.is-mobile .card-caption { padding: 22.5px 24px 23.5px; }
+    html.is-mobile .card-caption { padding: 26.5px 28px 27.5px; }
     html.is-mobile .card-caption .project-title {
       font-size: 21px;
       line-height: 22px;
@@ -822,6 +822,9 @@
 
     html.is-mobile .card-stack {
       grid-column: 1 / -1;
+      /* no fill: the bio has faded out before cards pass it, so the grid
+         lines can show in the gaps between cards */
+      background-color: transparent;
       gap: calc(32px * 2 / 3); /* two-thirds of the desktop gap */
     }
 
@@ -846,8 +849,8 @@
 
     html.is-mobile .description {
       font-family: 'NeuMontrealMedium', sans-serif;
-      font-size: 15px;
-      line-height: 23px;
+      font-size: 14px;
+      line-height: 21px;
       letter-spacing: 0.25px;
       font-weight: 500;
     }
@@ -1183,6 +1186,14 @@
         ctx.restore();
       }
 
+      // Window height with the browser bars showing (100svh). Unlike
+      // innerHeight it stays the same as a phone's browser bars collapse
+      // while scrolling, so the lockup doesn't re-lay itself out mid-scroll.
+      var vhProbe = document.createElement('div');
+      vhProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none;';
+      document.body.appendChild(vhProbe);
+      function viewH() { return vhProbe.offsetHeight || window.innerHeight; }
+
       function layout() {
         var W = stage.clientWidth;
         if (!W) return;
@@ -1199,7 +1210,7 @@
         var H = Math.ceil(asc + m.desc);
         // two-thirds of the gap in the two-column mobile layout
         var gap = root.classList.contains('is-mobile') ? GAP * 2 / 3 : GAP;
-        var lockTop = window.innerHeight - navH - 18 - H;
+        var lockTop = viewH() - navH - 18 - H;
 
         // Copies fill the room between the word and the name (or the mobile
         // title bar), 8px clear of it. Always at least four copies (five layers
@@ -1289,7 +1300,7 @@
         }
 
         // The word stays hidden while it rises, then fades in just before it locks in place
-        var lock = window.innerHeight - (parseFloat(getComputedStyle(root).getPropertyValue('--nav-fade')) || 0) - 18 - L.H;
+        var lock = viewH() - (parseFloat(getComputedStyle(root).getPropertyValue('--nav-fade')) || 0) - 18 - L.H;
         wordCanvas.classList.toggle('is-in', stage.getBoundingClientRect().top <= lock + 48); // starts 48px before it locks
 
         wctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
