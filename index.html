@@ -591,7 +591,7 @@
     z-index: 15;
     pointer-events: none;
     padding: 9px var(--gutter) 10px;
-    /* no glass until the bio starts fading out (.has-glass, set by the scroll script) */
+    /* glass background: single column only, below */
     background-color: rgba(22, 22, 24, 0);
     -webkit-backdrop-filter: saturate(100%) blur(0px);
     backdrop-filter: saturate(100%) blur(0px);
@@ -615,21 +615,32 @@
     font-size: 20px;
     padding: 4.5px var(--gutter) 5px;
   }
-  /* minimized: a thin line along the inside of its bottom edge, the same
-     line as the one above the bottom nav (grid line color, dimmed to 15%) */
-  .title-bar::after {
-    content: '';
-    position: absolute;
+  /* Single column: a line just below the title bar (outside it), drawn in
+     the intro like the nav line, then dimmed; it follows the bar's height */
+  .title-line {
+    display: none;
+    position: fixed;
     left: 0;
     right: 0;
-    bottom: 0;
+    top: 67px; /* set by the scroll script to the bar's bottom edge */
     height: var(--line-w);
+    z-index: 16;
+    pointer-events: none;
     background-color: var(--line-color);
-    opacity: 0;
-    transition: opacity 200ms ease;
+    transform: scaleX(0);
+    transform-origin: left;
+    animation:
+      navLineDraw 2.8s cubic-bezier(0.65, 0, 0.35, 1) 150ms forwards,
+      lineFadeOut 1s ease 3.35s forwards;
+    transition: top 200ms ease;
   }
-  html.is-mobile .title-bar.is-compact::after { opacity: var(--line-end, .15); }
-  html.is-mobile .title-bar.has-glass {
+  html.is-mobile .title-line { display: block; }
+  html.intro-done .title-line {
+    animation: none;
+    transform: none;
+    opacity: var(--line-end, .15);
+  }
+  html.is-mobile .title-bar {
     background-color: rgba(22, 22, 24, .6);
     -webkit-backdrop-filter: saturate(180%) blur(28px);
     backdrop-filter: saturate(180%) blur(28px);
@@ -735,7 +746,7 @@
 
   /* Without backdrop-filter support, fall back to a near-solid bar */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .nav-fade, html.is-mobile .title-bar.has-glass {
+    .nav-fade, html.is-mobile .title-bar {
       background-color: rgba(22, 22, 24, .88);
     }
   }
@@ -928,6 +939,7 @@
       </p>
     </div>
     <div class="nav-fade animate__animated animate__fadeIn" aria-hidden="true"></div>
+    <div class="title-line" aria-hidden="true"></div>
     <div class="title-bar animate__animated animate__fadeIn" aria-hidden="true"><span>Brandon <span class="kern-la">L</span>al</span></div>
     <div class="nav-line" aria-hidden="true"></div>
     <div class="footer animate__animated animate__fadeIn animate_slow">
@@ -1031,6 +1043,7 @@
         });
       }
       var titleBar = document.querySelector('.title-bar');
+      var titleLine = document.querySelector('.title-line');
       var titleBarFull = 0;
       // a card's top on screen, ignoring its own entrance offset
       // (offsetTop is measured from .card-row, the cards' positioned ancestor)
@@ -1061,8 +1074,8 @@
           var stackBox = cards[0].parentNode;
           var listBottom = cardRow.getBoundingClientRect().top + stackBox.offsetTop + stackBox.offsetHeight;
           titleBar.classList.toggle('is-compact', cardTop(0) <= titleBarFull && listBottom > titleBarFull);
-          // its glass background comes in as the bio starts to fade out
-          titleBar.classList.toggle('has-glass', bioEl.classList.contains('is-covered'));
+          // the line under the bar sits on its bottom edge (half height when minimized)
+          if (titleLine) titleLine.style.top = (titleBar.classList.contains('is-compact') ? titleBarFull / 2 : titleBarFull) + 'px';
         }
 
         // Show the info for the last card whose top has risen to the top of the
