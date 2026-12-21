@@ -221,7 +221,8 @@
   .project-info {
     /* top edge sits 33% down the window (.container itself starts 1rem down) */
     position: absolute;
-    top: calc(33dvh - 1rem);
+    top: calc(33vh - 1rem);
+    top: calc(33svh - 1rem);
     left: 0;
     width: 20%; /* one of the five columns */
     padding-right: 1rem;
@@ -388,7 +389,10 @@
     z-index: 10;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    margin-top: max(calc(100dvh - 1rem - var(--peek)), 420px);
+    /* svh (the height with the browser bars showing) doesn't change as mobile
+       browser bars collapse, so the layout doesn't jump while scrolling */
+    margin-top: max(calc(100vh - 1rem - var(--peek)), 420px);
+    margin-top: max(calc(100svh - 1rem - var(--peek)), 420px);
     padding-bottom: 0;
   }
 
@@ -767,7 +771,12 @@
   /* Mobile layout: the script adds .is-mobile on narrow screens (640px and
      under) and whenever the name is wider than one of the five columns */
     html.is-mobile .container {
-      bottom: var(--peek); /* ends where the first card's peek begins */
+      /* ends where the first card's peek begins; a fixed height (from svh)
+         rather than a bottom edge, so the bio doesn't move when the phone's
+         browser bars collapse while scrolling */
+      bottom: auto;
+      height: calc(100vh - 1rem - var(--peek));
+      height: calc(100svh - 1rem - var(--peek));
       display: flex;
       flex-direction: column;
     }
