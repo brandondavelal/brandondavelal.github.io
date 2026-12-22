@@ -957,9 +957,24 @@
     z-index: 2;
     height: 84%;
     width: auto;
+    aspect-ratio: 380 / 460;
     overflow: visible; /* let the soft shadow spread past the lock's box */
     -webkit-user-select: none;
     user-select: none;
+  }
+  /* the lock is a stack of SVG layers (see the lock script): each draws once,
+     and the moving ones are slid and spun by the GPU */
+  div.lock-svg { will-change: transform; }
+  .lock-svg > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .lock-svg > svg.lk-move {
+    will-change: transform;
+    transform-origin: 50% 63.0435%; /* the dial's center, (190, 330) in the 0 40 380 460 viewBox */
   }
   #lk-hit { cursor: grab; touch-action: none; }
   #lk-hit.drag { cursor: grabbing; }
@@ -2027,7 +2042,7 @@
 
       const NS = 'http://www.w3.org/2000/svg', cx = 190, cy = 330;
       const $ = id => document.getElementById('lk-' + id);
-      const svg = $('lock');
+      let svg = $('lock');
       if (!svg) return;
       let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
       const mk = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
@@ -2062,14 +2077,42 @@
         [[sh, '#000'], [fg, '#e6e8eb']].forEach(([g, f]) => { const t = mk('text', { x: x.toFixed(1), y: y.toFixed(1), 'text-anchor': 'middle', 'dominant-baseline': 'central', transform: `rotate(${ang} ${x.toFixed(1)} ${y.toFixed(1)})`, style: `fill:${f};font-size:17px;font-weight:500;font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif` }, g); t.textContent = String(i * 5); });
       }
 
-      const whole = $('whole'), shk = $('shackle'), jsh = $('jsh');
-      const rotEls = ['dial', 'knurl', 'faceRot', 'knobRot'].map($);
+      // Split the lock into stacked SVG layers. Moving a part inside one SVG
+      // makes iPhone redraw all of it (blurs, grain, hundreds of brush strokes)
+      // every frame; separate layers each draw once and the moving ones (the
+      // shackle, the dial, the knob's ridges, and the whole lock's dip) are
+      // moved with CSS transforms on the GPU.
+      const wrap = document.createElement('div');
+      let shkL, dialL, knurlL;
+      (function split() {
+        const kids = Array.from($('whole').children);
+        const at = el => kids.indexOf(el);
+        const iShk = at($('shackle')), iDial = at($('dial')), iKnurl = at($('knurl'));
+        const cuts = [[0, iShk], [iShk, iShk + 1], [iShk + 1, iDial], [iDial, iDial + 1], [iDial + 1, iKnurl], [iKnurl, iKnurl + 1], [iKnurl + 1, kids.length]];
+        const defs = svg.querySelector('defs');
+        wrap.className = 'lock-svg';
+        wrap.setAttribute('role', 'img'); wrap.setAttribute('aria-label', 'Locked');
+        const layers = cuts.map(([a, b]) => {
+          const l = document.createElementNS(NS, 'svg');
+          l.setAttribute('viewBox', svg.getAttribute('viewBox'));
+          l.setAttribute('aria-hidden', 'true');
+          l.appendChild(defs.cloneNode(true));
+          const g = document.createElementNS(NS, 'g');
+          kids.slice(a, b).forEach(k => g.appendChild(k));
+          l.appendChild(g); wrap.appendChild(l);
+          return l;
+        });
+        [shkL, dialL, knurlL] = [layers[1], layers[3], layers[5]];
+        [shkL, dialL, knurlL].forEach(l => l.classList.add('lk-move'));
+        svg.replaceWith(wrap);
+        svg = layers[layers.length - 1]; // holds the drag target
+      })();
       let st, raf = null, dialA = Math.floor(Math.random() * 40) * 9;
       function render() {
-        whole.setAttribute('transform', `translate(0 ${st.wy.toFixed(2)})`);
-        shk.setAttribute('transform', `translate(0 ${st.sy.toFixed(2)})`);
-        const rot = `rotate(${st.da.toFixed(2)} ${cx} ${cy})`; rotEls.forEach(e => e.setAttribute('transform', rot));
-        jsh.setAttribute('opacity', (0.28 * Math.min(1, 1 - st.sy / OPEN * 0.6)).toFixed(3));
+        // viewBox units to % of the layer's height (460 units tall)
+        wrap.style.transform = `translate3d(0, ${(st.wy / 4.6).toFixed(3)}%, 0)`;
+        shkL.style.transform = `translate3d(0, ${(st.sy / 4.6).toFixed(3)}%, 0)`;
+        const rot = `rotate(${st.da.toFixed(2)}deg)`; dialL.style.transform = rot; knurlL.style.transform = rot;
       }
       function reset() {
         st = { t: 0, phase: 'hold', sy: OPEN, sv: 0, wy: 0, wv: 0, da: dialA, dv: 0, dt: dialA, dialStarted: false, dragging: false };
@@ -2118,7 +2161,7 @@
 
       // drag the dial to spin it
       const hit = $('hit');
-      const angleOf = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return Math.atan2(p.y - cy - st.wy, p.x - cx) * 180 / Math.PI; };
+      const angleOf = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return Math.atan2(p.y - cy, p.x - cx) * 180 / Math.PI; }; // the dip is already in the layer's CSS transform
       let lastA = 0, lastT = 0, vel = 0;
       hit.addEventListener('pointerdown', e => {
         e.preventDefault(); hit.setPointerCapture(e.pointerId); hit.classList.add('drag');
