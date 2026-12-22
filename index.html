@@ -905,7 +905,7 @@
   .lock-backdrop {
     position: absolute;
     inset: 0;
-    background-color: rgba(0, 0, 0, .6);
+    background-color: rgba(0, 0, 0, .5);
     opacity: 0;
     transition: opacity 400ms ease;
   }
@@ -913,33 +913,41 @@
   .lock-sheet {
     position: relative;
     width: min(560px, 100%);
-    opacity: 0;
     transform: translateY(12px) scale(.97);
-    transition: opacity 400ms ease, transform 550ms cubic-bezier(.2, .8, .2, 1);
+    transition: transform 550ms cubic-bezier(.2, .8, .2, 1);
     touch-action: none;
   }
-  .lock-modal.is-open .lock-sheet { opacity: 1; transform: none; }
+  .lock-modal.is-open .lock-sheet { transform: none; }
+  /* the parts fade in, not the sheet: a fading parent would hold back the
+     glass blur until the fade finished */
+  .lock-visual, .lock-text, .lock-close, .lock-sheet::after {
+    opacity: 0;
+    transition: opacity 400ms ease;
+  }
+  .lock-modal.is-open :is(.lock-visual, .lock-text, .lock-close),
+  .lock-modal.is-open .lock-sheet::after { opacity: 1; }
+  /* one light outline around the whole popup */
+  .lock-sheet::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 28px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
+    pointer-events: none;
+    z-index: 5;
+  }
   .lock-sheet.is-dragging { transition: none; }
   .lock-card {
     position: relative;
     overflow: hidden;
     border-radius: 28px 28px 0 0;
   }
-  .lock-card::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4);
-    pointer-events: none;
-    z-index: 3;
-  }
   /* the lock sits on the same blurred black glass as the nav */
   .lock-visual {
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: rgba(22, 22, 24, .6);
+    background-color: rgba(22, 22, 24, .78);
     -webkit-backdrop-filter: saturate(180%) blur(28px);
     backdrop-filter: saturate(180%) blur(28px);
   }
@@ -966,25 +974,26 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background-color: rgba(0, 0, 0, .35);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); /* same stroke as the card */
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    background-color: rgba(22, 22, 24, .6);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); /* same stroke as the card */
+    -webkit-backdrop-filter: saturate(180%) blur(28px);
+    backdrop-filter: saturate(180%) blur(28px);
     color: #EFEFEF;
     display: grid;
     place-items: center;
     cursor: pointer;
     transition: background-color 200ms ease;
   }
-  .lock-close:hover { background-color: rgba(0, 0, 0, .5); }
-  .lock-close:active { background-color: rgba(0, 0, 0, .42); }
+  .lock-close:hover { background-color: rgba(22, 22, 24, .85); }
+  .lock-close:active { background-color: rgba(22, 22, 24, .72); }
   .lock-close svg { width: 12px; height: 12px; display: block; }
   .lock-text {
-    padding: 30px 30px 32px;
+    position: relative;
+    margin-top: -1px; /* overlaps the glass by a pixel so no seam shows between them */
+    padding: 31px 30px 32px;
     background-color: #1D1D20;
     border-radius: 0 0 28px 28px;
-    border: 1px solid rgba(255, 255, 255, .1);
-    border-top: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1); /* line between the glass and the text, same as the outline */
   }
   .lock-title {
     margin: 0;
@@ -1004,22 +1013,17 @@
     letter-spacing: 0.22px;
     color: rgb(152 152 153);
   }
-  /* single column: a standard bottom sheet, edge to edge on the left, right
-     and bottom, rounded and outlined only along the top */
+  /* single column: a sheet that slides up, 8px in from the sides and 16px
+     above the bottom */
   html.is-mobile .lock-modal {
     align-items: flex-end;
-    padding: 0;
+    padding: 0 8px calc(16px + env(safe-area-inset-bottom));
   }
-  html.is-mobile .lock-card::after { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4); }
-  html.is-mobile .lock-text {
-    border: 0;
-    border-radius: 0;
-    padding-bottom: calc(32px + env(safe-area-inset-bottom));
-  }
+  /* the sheet slides in whole on mobile; nothing fades */
+  html.is-mobile :is(.lock-visual, .lock-text, .lock-close), html.is-mobile .lock-sheet::after { opacity: 1; }
   html.is-mobile .lock-sheet {
     width: 100%;
-    opacity: 1;
-    transform: translateY(calc(100% + 40px));
+    transform: translateY(calc(100% + 60px));
     transition: transform 560ms cubic-bezier(.2, .8, .2, 1);
   }
   html.is-mobile .lock-modal.is-open .lock-sheet { transform: none; }
@@ -1027,8 +1031,7 @@
   /* phone: the phone card's padding and type */
   @media (max-width: 640px) {
     .lock-close { top: 14px; right: 14px; width: 32px; height: 32px; }
-    .lock-text { padding: 26px 26px 28px; }
-    html.is-mobile .lock-text { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+    .lock-text { padding: 27px 26px 28px; }
     .lock-title { font-size: 21px; line-height: 22px; letter-spacing: 0.21px; }
     .lock-sub { font-size: 13px; line-height: 18px; letter-spacing: 0.18px; }
   }
@@ -1893,10 +1896,11 @@
 <filter id="lk-b10" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="10"/></filter>
 <filter id="lk-b30" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="30"/></filter>
 <filter id="lk-b45" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="45"/></filter>
+<filter id="lk-b24" x="-80%" y="-60%" width="260%" height="220%"><feGaussianBlur stdDeviation="24"/></filter>
 <filter id="lk-b18" x="-80%" y="-60%" width="260%" height="220%"><feGaussianBlur stdDeviation="18"/></filter>
 <filter id="lk-b3" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
 <filter id="lk-b1" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="0.7"/></filter>
-<linearGradient id="lk-shk" x1="0" y1="0" x2="1" y2="0">
+<linearGradient id="lk-shk" gradientUnits="userSpaceOnUse" x1="124" y1="0" x2="256" y2="0">
 <stop offset="0" stop-color="#868b92"/><stop offset="0.3" stop-color="#c3c7cc"/><stop offset="0.55" stop-color="#aeb2b8"/><stop offset="1" stop-color="#6c7178"/>
 </linearGradient>
 <linearGradient id="lk-body" x1="0.2" y1="0" x2="0.8" y2="1">
@@ -1920,22 +1924,27 @@
 <clipPath id="lk-cBody"><circle cx="190" cy="330" r="134"/></clipPath>
 <clipPath id="lk-cFace"><circle cx="190" cy="330" r="108"/></clipPath>
 <clipPath id="lk-cKnob"><circle cx="190" cy="330" r="30"/></clipPath>
-<mask id="lk-mShk"><path d="M130 258 V140 A60 60 0 0 1 250 140 V258" fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round"/></mask>
+<clipPath id="lk-cShk"><path d="M110 224 V140 A80 80 0 0 1 270 140 V300 A14 14 0 0 1 242 300 V140 A52 52 0 0 0 138 140 V216 L127 219 V223 H138 V224 A4 4 0 0 1 134 228 H114 A4 4 0 0 1 110 224 Z"/></clipPath>
 </defs>
 <g id="lk-whole">
 <circle cx="198" cy="364" r="150" fill="#000" opacity="0.4" filter="url(#lk-b45)"/>
 <g id="lk-shackle">
-<path d="M134 262 V140 A56 56 0 0 1 246 140 V262" fill="none" stroke="#000" stroke-opacity="0.32" stroke-width="44" stroke-linecap="round" filter="url(#lk-b18)" transform="translate(7 16)"/>
-<path d="M130 258 V140 A60 60 0 0 1 250 140 V258" fill="none" stroke="url(#lk-shk)" stroke-width="28" stroke-linecap="round"/>
-<g id="lk-shkBrush" mask="url(#lk-mShk)"></g>
-<g mask="url(#lk-mShk)">
-<path d="M124 258 V140 A66 66 0 0 1 222 82" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="7" filter="url(#lk-b3)"/>
-<path d="M256 140 V258" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="8" filter="url(#lk-b3)"/>
-<path d="M146 258 V142 A44 44 0 0 1 234 142 V258" fill="none" stroke="#000" stroke-opacity="0.22" stroke-width="5" filter="url(#lk-b3)"/>
-<rect x="100" y="60" width="180" height="220" filter="url(#lk-grain)"/>
+<path d="M124 228 V140 A66 66 0 0 1 256 140 V300" fill="none" stroke="#000" stroke-opacity="0.13" stroke-width="52" stroke-linecap="round" filter="url(#lk-b24)" transform="translate(9 24)"/>
+<path d="M124 228 V140 A66 66 0 0 1 256 140 V300" fill="none" stroke="#000" stroke-opacity="0.2" stroke-width="36" stroke-linecap="round" filter="url(#lk-b10)" transform="translate(5 11)"/>
+<path d="M124 228 V140 A66 66 0 0 1 256 140 V300" fill="none" stroke="#000" stroke-opacity="0.3" stroke-width="29" stroke-linecap="round" filter="url(#lk-b3)" transform="translate(2 4)"/>
+<path d="M110 224 V140 A80 80 0 0 1 270 140 V300 A14 14 0 0 1 242 300 V140 A52 52 0 0 0 138 140 V216 L127 219 V223 H138 V224 A4 4 0 0 1 134 228 H114 A4 4 0 0 1 110 224 Z" fill="url(#lk-shk)"/>
+<g id="lk-shkBrush" clip-path="url(#lk-cShk)"></g>
+<g clip-path="url(#lk-cShk)">
+<path d="M118 250 V140 A72 72 0 0 1 224.9 76.7" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="7" filter="url(#lk-b3)"/>
+<path d="M262 140 V300" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="8" filter="url(#lk-b3)"/>
+<path d="M140 250 V142 A50 50 0 0 1 240 142 V300" fill="none" stroke="#000" stroke-opacity="0.22" stroke-width="5" filter="url(#lk-b3)"/>
+<path d="M138 214.5 L126 217.5" fill="none" stroke="#000" stroke-opacity="0.45" stroke-width="2.5"/>
+<path d="M126 224.5 H138" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="2"/>
+<path d="M110 228 H138" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="3"/>
+<rect x="94" y="50" width="192" height="270" filter="url(#lk-grain)"/>
 </g>
 </g>
-<rect id="lk-jsh" x="112" y="238" width="156" height="22" fill="#000" opacity="0.28" filter="url(#lk-b3)"/>
+<rect id="lk-jsh" x="106" y="238" width="168" height="22" fill="#000" opacity="0.28" filter="url(#lk-b3)"/>
 <circle cx="190" cy="330" r="134" fill="url(#lk-body)"/>
 <g clip-path="url(#lk-cBody)">
 <g id="lk-bodySpin"></g>
@@ -1974,8 +1983,8 @@
 <circle cx="194" cy="336" r="42" fill="#000" opacity="0.55" filter="url(#lk-b3)"/>
 <circle cx="190" cy="330" r="39" fill="url(#lk-kRim)"/>
 <g id="lk-knurl">
-<circle cx="190" cy="330" r="37" fill="none" stroke="#0d0e10" stroke-width="5" stroke-dasharray="1.6 2.3"/>
-<circle cx="190" cy="330" r="37" fill="none" stroke="#9a9ea4" stroke-opacity="0.4" stroke-width="5" stroke-dasharray="0.7 3.2"/>
+<circle cx="190" cy="330" r="37" fill="none" stroke="#0d0e10" stroke-width="5" pathLength="240" stroke-dasharray="1.6 2.4"/>
+<circle cx="190" cy="330" r="37" fill="none" stroke="#9a9ea4" stroke-opacity="0.4" stroke-width="5" pathLength="240" stroke-dasharray="0.7 3.3"/>
 </g>
 <circle cx="190" cy="330" r="30" fill="url(#lk-knob)"/>
 <g clip-path="url(#lk-cKnob)">
@@ -2006,9 +2015,9 @@
     // random number. Plays each time the "not available" popup opens.
     (function () {
       const BRUSH = 0.335;
-      const OPEN = -24;
+      const OPEN = -24; // the notched end clears the body when open and hides in it when shut
       const HOLD = 0.15;
-      const GRAV = 2600;
+      const GRAV = 1500;
       const IMPULSE = 0.36;
       const BODY_K = 260, BODY_C = 27;
       const SHK_REBOUND = 0.03, SHK_K = 900, SHK_C = 55;
@@ -2042,8 +2051,8 @@
       spin($('knobSpin'), 1, 30, 0.45, '#b8bcc2', '#000000', 0.25); cones($('knobCone'), 34, 0.6, 'b3');
       const sb = $('shkBrush');
       for (let o = -14; o <= 14; o += 0.35 + rnd() * 0.45) {
-        const r = 60 - o; const l = rnd() < 0.5;
-        const p = mk('path', { d: `M${130 + o} 262 V140 A${r} ${r} 0 0 1 ${250 - o} 140 V262`, fill: 'none', stroke: l ? '#ffffff' : '#2a2e33', 'stroke-opacity': ((0.06 + rnd() * 0.2) * BRUSH).toFixed(3), 'stroke-width': (0.3 + rnd() * 0.8).toFixed(2) }, sb);
+        const r = 66 - o; const l = rnd() < 0.5;
+        const p = mk('path', { d: `M${124 + o} 300 V140 A${r} ${r} 0 0 1 ${256 - o} 140 V300`, fill: 'none', stroke: l ? '#ffffff' : '#2a2e33', 'stroke-opacity': ((0.06 + rnd() * 0.2) * BRUSH).toFixed(3), 'stroke-width': (0.3 + rnd() * 0.8).toFixed(2) }, sb);
         if (rnd() < 0.4) { const L = 240 + Math.PI * r; const d = L * (0.3 + rnd() * 0.5); p.setAttribute('stroke-dasharray', d.toFixed(1) + ' ' + L.toFixed(1)); p.setAttribute('stroke-dashoffset', (rnd() * L).toFixed(1)); }
       }
       const n = $('nums');
@@ -2161,7 +2170,7 @@
           modal.classList.add('is-open');
           closeBtn.focus({ preventScroll: true });
         });
-        if (window.playLock) window.playLock(0.9); // locks half a second after the popup is up
+        if (window.playLock) window.playLock(root.classList.contains('is-mobile') ? 0.35 : 0.1); // shorter wait on desktop, where the popup appears faster
       }
       function close() {
         if (!modal.classList.contains('is-open')) return;
