@@ -905,7 +905,7 @@
   .lock-backdrop {
     position: absolute;
     inset: 0;
-    background-color: rgba(0, 0, 0, .5);
+    background-color: rgba(0, 0, 0, .6);
     opacity: 0;
     transition: opacity 400ms ease;
   }
@@ -920,12 +920,23 @@
   .lock-modal.is-open .lock-sheet { transform: none; }
   /* the parts fade in, not the sheet: a fading parent would hold back the
      glass blur until the fade finished */
-  .lock-visual, .lock-text, .lock-close, .lock-sheet::after {
+  .lock-visual, .lock-text, .lock-close, .lock-sheet::after, .lock-sheet::before {
     opacity: 0;
     transition: opacity 400ms ease;
   }
   .lock-modal.is-open :is(.lock-visual, .lock-text, .lock-close),
-  .lock-modal.is-open .lock-sheet::after { opacity: 1; }
+  .lock-modal.is-open .lock-sheet::after,
+  .lock-modal.is-open .lock-sheet::before { opacity: 1; }
+  /* soft drop shadow under the popup */
+  .lock-sheet::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 28px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .5), 0 10px 24px rgba(0, 0, 0, .3);
+    pointer-events: none;
+  }
   /* one light outline around the whole popup */
   .lock-sheet::after {
     content: '';
@@ -1035,7 +1046,7 @@
     padding: 0 var(--gutter) calc(12px + env(safe-area-inset-bottom));
   }
   /* the sheet slides in whole on mobile; nothing fades */
-  html.is-mobile :is(.lock-visual, .lock-text, .lock-close), html.is-mobile .lock-sheet::after { opacity: 1; }
+  html.is-mobile :is(.lock-visual, .lock-text, .lock-close), html.is-mobile .lock-sheet::after, html.is-mobile .lock-sheet::before { opacity: 1; }
   html.is-mobile .lock-sheet {
     width: 100%;
     transform: translateY(calc(100% + 60px));
