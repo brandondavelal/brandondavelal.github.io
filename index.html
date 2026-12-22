@@ -1446,7 +1446,7 @@
       var TAPER = 4;             // fewest copies above the word (5 layers with it)
       var MAX_CROP = 0.86;       // lowest copy shows 86% of the word's height...
       var MIN_CROP = 0.30;       // ...the top copy about 30%
-      var GAP = 16;              // px gap between rows
+      var GAP = 4;               // px gap between rows
       var CLEAR = 16;            // room to leave below the last card
       var FADE = 90;             // px of scrolling over which a copy fades in
       var CARD_GAP = 32;         // gap between the last card and the word (CSS)
@@ -1523,8 +1523,7 @@
         m = measure(wctx, size);
         var asc = m.asc;
         var H = Math.ceil(asc + m.desc);
-        // two-thirds of the gap in the two-column mobile layout
-        var gap = root.classList.contains('is-mobile') ? GAP * 2 / 3 : GAP;
+        var gap = GAP; // same on every layout
         // Desktop: the word locks 18px above the nav bar, copies stop 8px below
         // the name. Single column: the whole lockup is centred between the
         // title bar and the nav bar (13px each side when the copies fill it).
