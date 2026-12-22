@@ -934,12 +934,16 @@
     pointer-events: none;
     z-index: 3;
   }
+  /* the lock sits on the same blurred black glass as the nav */
   .lock-visual {
     display: flex;
     align-items: center;
     justify-content: center;
+    background-color: rgba(22, 22, 24, .6);
+    -webkit-backdrop-filter: saturate(180%) blur(28px);
+    backdrop-filter: saturate(180%) blur(28px);
   }
-  /* the gradient is dimmed behind the lock */
+  .lock-visual::before { display: none; }
   .lock-svg {
     position: relative;
     z-index: 2;
@@ -1000,10 +1004,17 @@
     letter-spacing: 0.22px;
     color: rgb(152 152 153);
   }
-  /* single column: a bottom sheet that slides up, inset by the page margins */
+  /* single column: a standard bottom sheet, edge to edge on the left, right
+     and bottom, rounded and outlined only along the top */
   html.is-mobile .lock-modal {
     align-items: flex-end;
-    padding: 0 var(--gutter) calc(16px + env(safe-area-inset-bottom));
+    padding: 0;
+  }
+  html.is-mobile .lock-card::after { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4); }
+  html.is-mobile .lock-text {
+    border: 0;
+    border-radius: 0;
+    padding-bottom: calc(32px + env(safe-area-inset-bottom));
   }
   html.is-mobile .lock-sheet {
     width: 100%;
@@ -1017,6 +1028,7 @@
   @media (max-width: 640px) {
     .lock-close { top: 14px; right: 14px; width: 32px; height: 32px; }
     .lock-text { padding: 26px 26px 28px; }
+    html.is-mobile .lock-text { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
     .lock-title { font-size: 21px; line-height: 22px; letter-spacing: 0.21px; }
     .lock-sub { font-size: 13px; line-height: 18px; letter-spacing: 0.18px; }
   }
@@ -2136,23 +2148,16 @@
       var sheet = modal.querySelector('.lock-sheet');
       var visual = modal.querySelector('.lock-visual');
       var closeBtn = modal.querySelector('.lock-close');
-      var VARS = ['--tone', '--hi', '--lo', '--accent', '--c3'];
-      var shader = null, lastFocus = null, closing = null;
+      var lastFocus = null, closing = null;
       var images = Array.prototype.slice.call(document.querySelectorAll('.card-stack .card-image'));
 
       function open(i) {
         if (closing) { clearTimeout(closing); closing = null; }
-        var cs = getComputedStyle(images[i]);
-        VARS.forEach(function (v) { visual.style.setProperty(v, cs.getPropertyValue(v).trim()); });
-        if (shader && window.dropCardShader) window.dropCardShader(shader);
-        shader = null;
         lastFocus = document.activeElement;
         root.classList.add('lock-open');
         modal.hidden = false;
         modal.setAttribute('aria-hidden', 'false');
-        // start the shader once the popup has its size
         requestAnimationFrame(function () {
-          if (window.addCardShader) shader = window.addCardShader(visual, i);
           modal.classList.add('is-open');
           closeBtn.focus({ preventScroll: true });
         });
@@ -2166,8 +2171,7 @@
         if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
         closing = setTimeout(function () {
           modal.hidden = true;
-          if (shader && window.dropCardShader) window.dropCardShader(shader);
-          shader = null; closing = null;
+          closing = null;
         }, 400);
       }
 
