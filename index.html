@@ -889,6 +889,140 @@
     }
 
 
+
+  /* "Not available" popup: a centred modal on desktop, a bottom sheet in the
+     single column layout. Same card design as the single column project cards */
+  .lock-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+  }
+  .lock-modal[hidden] { display: none; }
+  .lock-backdrop {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(0, 0, 0, .6);
+    opacity: 0;
+    transition: opacity 400ms ease;
+  }
+  .lock-modal.is-open .lock-backdrop { opacity: 1; }
+  .lock-sheet {
+    position: relative;
+    width: min(560px, 100%);
+    opacity: 0;
+    transform: translateY(12px) scale(.97);
+    transition: opacity 400ms ease, transform 550ms cubic-bezier(.2, .8, .2, 1);
+    touch-action: none;
+  }
+  .lock-modal.is-open .lock-sheet { opacity: 1; transform: none; }
+  .lock-sheet.is-dragging { transition: none; }
+  .lock-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 28px 28px 0 0;
+  }
+  .lock-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .lock-visual {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* the gradient is dimmed behind the lock */
+  .lock-svg {
+    position: relative;
+    z-index: 2;
+    height: 84%;
+    width: auto;
+    overflow: visible; /* let the soft shadow spread past the lock's box */
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #lk-hit { cursor: grab; touch-action: none; }
+  #lk-hit.drag { cursor: grabbing; }
+  /* close: white x on a semi-transparent black circle */
+  .lock-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 4;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: rgba(0, 0, 0, .35);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); /* same stroke as the card */
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: #EFEFEF;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color 200ms ease;
+  }
+  .lock-close:hover { background-color: rgba(0, 0, 0, .5); }
+  .lock-close:active { background-color: rgba(0, 0, 0, .42); }
+  .lock-close svg { width: 12px; height: 12px; display: block; }
+  .lock-text {
+    padding: 30px 30px 32px;
+    background-color: #1D1D20;
+    border-radius: 0 0 28px 28px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-top: none;
+  }
+  .lock-title {
+    margin: 0;
+    font-family: 'NeuMontreal', sans-serif;
+    font-weight: normal;
+    font-size: 26px;
+    line-height: 27.5px;
+    letter-spacing: 0.26px;
+    color: rgb(239 239 239);
+  }
+  .lock-sub {
+    margin: 6px 0 0;
+    font-family: 'NeuMontreal', sans-serif;
+    font-weight: normal;
+    font-size: 16px;
+    line-height: 19px;
+    letter-spacing: 0.22px;
+    color: rgb(152 152 153);
+  }
+  /* single column: a bottom sheet that slides up, inset by the page margins */
+  html.is-mobile .lock-modal {
+    align-items: flex-end;
+    padding: 0 var(--gutter) calc(16px + env(safe-area-inset-bottom));
+  }
+  html.is-mobile .lock-sheet {
+    width: 100%;
+    opacity: 1;
+    transform: translateY(calc(100% + 40px));
+    transition: transform 560ms cubic-bezier(.2, .8, .2, 1);
+  }
+  html.is-mobile .lock-modal.is-open .lock-sheet { transform: none; }
+  html.is-mobile .lock-sheet.is-dragging { transition: none; }
+  /* phone: the phone card's padding and type */
+  @media (max-width: 640px) {
+    .lock-close { top: 14px; right: 14px; width: 32px; height: 32px; }
+    .lock-text { padding: 26px 26px 28px; }
+    .lock-title { font-size: 21px; line-height: 22px; letter-spacing: 0.21px; }
+    .lock-sub { font-size: 13px; line-height: 18px; letter-spacing: 0.18px; }
+  }
+  /* project cards open the popup */
+  .card-stack .card, html.is-mobile .card-caption { cursor: pointer; }
+  .card-stack .card:focus-visible { outline: 2px solid #EFEFEF; outline-offset: 3px; }
   </style>
 </head>
 
@@ -996,7 +1130,8 @@
         ctx.font = '32px ' + cs.fontFamily;
         var nameW = ctx.measureText(nameEl.textContent.trim()).width;
         var colW = Math.min(document.documentElement.clientWidth - 32, 1888) / 5;
-        var mobile = window.innerWidth <= 640 || nameW > colW;
+        // single column once a column has less than 16px to spare beside the name
+        var mobile = window.innerWidth <= 640 || nameW + 16 > colW;
         if (root.classList.contains('is-mobile') !== mobile) {
           // no fades on the project text while the layout swaps over
           root.classList.add('layout-switch');
@@ -1659,6 +1794,25 @@
 
       var ASSET_ORDER = [5, 4, 3, 1, 2, 0];
 
+      // for the "not available" popup: a live copy of a card's visual
+      var lastT = 0;
+      window.addCardShader = function (el, i) {
+        var it = setup(el, i);
+        if (!it) return null;
+        it.visible = true;
+        items.push(it);
+        render(it, lastT);
+        return it;
+      };
+      window.dropCardShader = function (it) {
+        var k = items.indexOf(it);
+        if (k >= 0) items.splice(k, 1);
+        it.canvas.remove();
+        it.el.classList.remove('has-shader');
+        var lose = it.gl.getExtension('WEBGL_lose_context');
+        if (lose) lose.loseContext();
+      };
+
       function size(it) {
         var w = Math.max(1, Math.round(it.canvas.clientWidth * SCALE));
         var h = Math.max(1, Math.round(it.canvas.clientHeight * SCALE));
@@ -1675,7 +1829,7 @@
         it.gl.drawArrays(it.gl.TRIANGLES, 0, 3);
       }
 
-      document.querySelectorAll('.card-image').forEach(function (el, i) {
+      document.querySelectorAll('.card-stack .card-image').forEach(function (el, i) {
         var it = setup(el, i);
         if (it) items.push(it);
       });
@@ -1706,10 +1860,373 @@
       function frame(now) {
         var sec = (now - start) / 1000;
         var t = LOOP * (1 - Math.cos(Math.PI * sec / LOOP)) / 2;
+        lastT = t;
         for (var i = 0; i < items.length; i++) if (items[i].visible) render(items[i], t);
         requestAnimationFrame(frame);
       }
       requestAnimationFrame(frame);
+    })();
+  </script>
+  <div class="lock-modal" hidden aria-hidden="true">
+    <div class="lock-backdrop"></div>
+    <div class="lock-sheet" role="dialog" aria-modal="true" aria-labelledby="lock-title" aria-describedby="lock-sub">
+      <div class="lock-card">
+        <div class="card-image lock-visual">
+<svg id="lk-lock" class="lock-svg" viewBox="0 40 380 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Locked">
+<defs>
+<filter id="lk-grain" x="0" y="0" width="100%" height="100%">
+<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" stitchTiles="stitch"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.5 -0.13"/>
+</filter>
+<filter id="lk-b10" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="10"/></filter>
+<filter id="lk-b30" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="30"/></filter>
+<filter id="lk-b45" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="45"/></filter>
+<filter id="lk-b18" x="-80%" y="-60%" width="260%" height="220%"><feGaussianBlur stdDeviation="18"/></filter>
+<filter id="lk-b3" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
+<filter id="lk-b1" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="0.7"/></filter>
+<linearGradient id="lk-shk" x1="0" y1="0" x2="1" y2="0">
+<stop offset="0" stop-color="#868b92"/><stop offset="0.3" stop-color="#c3c7cc"/><stop offset="0.55" stop-color="#aeb2b8"/><stop offset="1" stop-color="#6c7178"/>
+</linearGradient>
+<linearGradient id="lk-body" x1="0.2" y1="0" x2="0.8" y2="1">
+<stop offset="0" stop-color="#d9dce0"/><stop offset="0.5" stop-color="#bfc3c8"/><stop offset="1" stop-color="#979ca3"/>
+</linearGradient>
+<linearGradient id="lk-well" x1="0.3" y1="0" x2="0.7" y2="1">
+<stop offset="0" stop-color="#5a5e64"/><stop offset="1" stop-color="#e9ebee"/>
+</linearGradient>
+<radialGradient id="lk-face" cx="0.4" cy="0.32" r="0.85">
+<stop offset="0" stop-color="#36393e"/><stop offset="1" stop-color="#1a1b1e"/>
+</radialGradient>
+<radialGradient id="lk-faceShade" cx="0.5" cy="0.5" r="0.5">
+<stop offset="0.8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.5"/>
+</radialGradient>
+<linearGradient id="lk-kRim" x1="0.3" y1="0" x2="0.7" y2="1">
+<stop offset="0" stop-color="#9a9ea5"/><stop offset="1" stop-color="#111214"/>
+</linearGradient>
+<radialGradient id="lk-knob" cx="0.38" cy="0.32" r="0.8">
+<stop offset="0" stop-color="#45484e"/><stop offset="1" stop-color="#1a1b1e"/>
+</radialGradient>
+<clipPath id="lk-cBody"><circle cx="190" cy="330" r="134"/></clipPath>
+<clipPath id="lk-cFace"><circle cx="190" cy="330" r="108"/></clipPath>
+<clipPath id="lk-cKnob"><circle cx="190" cy="330" r="30"/></clipPath>
+<mask id="lk-mShk"><path d="M130 258 V140 A60 60 0 0 1 250 140 V258" fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round"/></mask>
+</defs>
+<g id="lk-whole">
+<circle cx="198" cy="364" r="150" fill="#000" opacity="0.4" filter="url(#lk-b45)"/>
+<g id="lk-shackle">
+<path d="M134 262 V140 A56 56 0 0 1 246 140 V262" fill="none" stroke="#000" stroke-opacity="0.32" stroke-width="44" stroke-linecap="round" filter="url(#lk-b18)" transform="translate(7 16)"/>
+<path d="M130 258 V140 A60 60 0 0 1 250 140 V258" fill="none" stroke="url(#lk-shk)" stroke-width="28" stroke-linecap="round"/>
+<g id="lk-shkBrush" mask="url(#lk-mShk)"></g>
+<g mask="url(#lk-mShk)">
+<path d="M124 258 V140 A66 66 0 0 1 222 82" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="7" filter="url(#lk-b3)"/>
+<path d="M256 140 V258" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="8" filter="url(#lk-b3)"/>
+<path d="M146 258 V142 A44 44 0 0 1 234 142 V258" fill="none" stroke="#000" stroke-opacity="0.22" stroke-width="5" filter="url(#lk-b3)"/>
+<rect x="100" y="60" width="180" height="220" filter="url(#lk-grain)"/>
+</g>
+</g>
+<rect id="lk-jsh" x="112" y="238" width="156" height="22" fill="#000" opacity="0.28" filter="url(#lk-b3)"/>
+<circle cx="190" cy="330" r="134" fill="url(#lk-body)"/>
+<g clip-path="url(#lk-cBody)">
+<g id="lk-bodySpin"></g>
+<g id="lk-bodyCone"></g>
+<rect x="50" y="190" width="280" height="280" filter="url(#lk-grain)"/>
+</g>
+<path d="M95 235 A134 134 0 0 1 285 235" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="2" filter="url(#lk-b1)"/>
+<path d="M300 405 A134 134 0 0 1 120 445" fill="none" stroke="#2c3035" stroke-opacity="0.5" stroke-width="3" filter="url(#lk-b1)"/>
+<circle cx="190" cy="330" r="134.5" fill="none" stroke="#3d4147" stroke-opacity="0.55" stroke-width="1"/>
+<circle cx="190" cy="330" r="116" fill="url(#lk-well)"/>
+<circle cx="190" cy="330" r="108" fill="url(#lk-face)"/>
+<g clip-path="url(#lk-cFace)">
+<g id="lk-faceRot">
+<g id="lk-faceSpin"></g>
+<rect x="78" y="218" width="224" height="224" filter="url(#lk-grain)"/>
+</g>
+<g id="lk-faceCone"></g>
+<circle cx="190" cy="330" r="108" fill="url(#lk-faceShade)"/>
+</g>
+<g id="lk-dial">
+<g transform="rotate(-90.8 190 330)">
+<circle cx="190" cy="330" r="97" fill="none" stroke="#000" stroke-opacity="0.55" stroke-width="9" stroke-dasharray="1.6 13.633" transform="translate(0 0.9)"/>
+<circle cx="190" cy="330" r="97" fill="none" stroke="#c6c9cd" stroke-width="9" stroke-dasharray="1.6 13.633"/>
+</g>
+<g transform="rotate(-90.9 190 330)">
+<circle cx="190" cy="330" r="96" fill="none" stroke="#000" stroke-opacity="0.55" stroke-width="15" stroke-dasharray="3 72.4" transform="translate(0 0.9)"/>
+<circle cx="190" cy="330" r="96" fill="none" stroke="#e6e8ea" stroke-width="15" stroke-dasharray="3 72.4"/>
+</g>
+<g id="lk-nums"></g>
+</g>
+<g clip-path="url(#lk-cFace)">
+<ellipse cx="184" cy="214" rx="122" ry="22" fill="#000" opacity="0.6" filter="url(#lk-b10)"/>
+</g>
+<path d="M183 202 L197 202 L190 211 Z" fill="#c13a30"/>
+<path d="M183.5 202.4 L196.5 202.4" stroke="#ff9a8e" stroke-width="0.7"/>
+<circle cx="194" cy="336" r="42" fill="#000" opacity="0.55" filter="url(#lk-b3)"/>
+<circle cx="190" cy="330" r="39" fill="url(#lk-kRim)"/>
+<g id="lk-knurl">
+<circle cx="190" cy="330" r="37" fill="none" stroke="#0d0e10" stroke-width="5" stroke-dasharray="1.6 2.3"/>
+<circle cx="190" cy="330" r="37" fill="none" stroke="#9a9ea4" stroke-opacity="0.4" stroke-width="5" stroke-dasharray="0.7 3.2"/>
+</g>
+<circle cx="190" cy="330" r="30" fill="url(#lk-knob)"/>
+<g clip-path="url(#lk-cKnob)">
+<g id="lk-knobRot">
+<g id="lk-knobSpin"></g>
+<rect x="158" y="298" width="64" height="64" filter="url(#lk-grain)"/>
+</g>
+<g id="lk-knobCone"></g>
+</g>
+<circle cx="190" cy="330" r="29.5" fill="none" stroke="#fff" stroke-opacity="0.18" stroke-width="1"/>
+<circle id="lk-hit" cx="190" cy="330" r="118" fill="transparent"/>
+</g>
+</svg>
+        </div>
+        <button class="lock-close" type="button" aria-label="Close">
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1 L11 11 M11 1 L1 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="lock-text">
+        <h2 class="lock-title" id="lock-title">This content is not available</h2>
+        <p class="lock-sub" id="lock-sub">Check back soon</p>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Combination lock (from the "Combination lock animation" artifact): the
+    // shackle drops closed, the body dips on a spring and the dial spins to a
+    // random number. Plays each time the "not available" popup opens.
+    (function () {
+      const BRUSH = 0.335;
+      const OPEN = -24;
+      const HOLD = 0.15;
+      const GRAV = 2600;
+      const IMPULSE = 0.36;
+      const BODY_K = 260, BODY_C = 27;
+      const SHK_REBOUND = 0.03, SHK_K = 900, SHK_C = 55;
+      const DIAL_DELAY = 0.05;
+      const DIAL_K = 200, DIAL_C = 22;
+      const MIN_TRAVEL = 80;
+
+      const NS = 'http://www.w3.org/2000/svg', cx = 190, cy = 330;
+      const $ = id => document.getElementById('lk-' + id);
+      const svg = $('lock');
+      if (!svg) return;
+      let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      const mk = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+      function spin(g, r0, r1, step, light, dark, op) {
+        for (let r = r0; r <= r1; r += step * (0.6 + rnd() * 0.8)) {
+          const l = rnd() < 0.5; const a = op * BRUSH * (0.25 + rnd());
+          const c = mk('circle', { cx, cy, r: r.toFixed(2), fill: 'none', stroke: l ? light : dark, 'stroke-opacity': a.toFixed(3), 'stroke-width': (0.4 + rnd() * 0.9).toFixed(2) }, g);
+          if (rnd() < 0.35) { const C = 2 * Math.PI * r; const d = C * (0.2 + rnd() * 0.6); c.setAttribute('stroke-dasharray', d.toFixed(1) + ' ' + (C - d).toFixed(1)); c.setAttribute('stroke-dashoffset', (rnd() * C).toFixed(1)); }
+        }
+      }
+      function wedge(g, deg, width, R, color, op, blur) {
+        const a1 = (deg - width / 2) * Math.PI / 180, a2 = (deg + width / 2) * Math.PI / 180;
+        mk('path', { d: `M${cx} ${cy} L${cx + R * Math.cos(a1)} ${cy + R * Math.sin(a1)} A${R} ${R} 0 0 1 ${cx + R * Math.cos(a2)} ${cy + R * Math.sin(a2)} Z`, fill: color, 'fill-opacity': op, filter: `url(#lk-${blur})` }, g);
+      }
+      function cones(g, R, k, blur) {
+        wedge(g, 225, 34, R, '#ffffff', 0.55 * k, blur); wedge(g, 225, 10, R, '#ffffff', 0.35 * k, 'b3');
+        wedge(g, 45, 30, R, '#ffffff', 0.32 * k, blur); wedge(g, 135, 46, R, '#1e2125', 0.28 * k, blur); wedge(g, 315, 46, R, '#1e2125', 0.24 * k, blur);
+      }
+      spin($('bodySpin'), 2, 134, 0.55, '#ffffff', '#2a2e33', 0.22); cones($('bodyCone'), 150, 1, 'b10');
+      spin($('faceSpin'), 30, 108, 0.6, '#9aa0a8', '#000000', 0.18); cones($('faceCone'), 120, 0.35, 'b10');
+      spin($('knobSpin'), 1, 30, 0.45, '#b8bcc2', '#000000', 0.25); cones($('knobCone'), 34, 0.6, 'b3');
+      const sb = $('shkBrush');
+      for (let o = -14; o <= 14; o += 0.35 + rnd() * 0.45) {
+        const r = 60 - o; const l = rnd() < 0.5;
+        const p = mk('path', { d: `M${130 + o} 262 V140 A${r} ${r} 0 0 1 ${250 - o} 140 V262`, fill: 'none', stroke: l ? '#ffffff' : '#2a2e33', 'stroke-opacity': ((0.06 + rnd() * 0.2) * BRUSH).toFixed(3), 'stroke-width': (0.3 + rnd() * 0.8).toFixed(2) }, sb);
+        if (rnd() < 0.4) { const L = 240 + Math.PI * r; const d = L * (0.3 + rnd() * 0.5); p.setAttribute('stroke-dasharray', d.toFixed(1) + ' ' + L.toFixed(1)); p.setAttribute('stroke-dashoffset', (rnd() * L).toFixed(1)); }
+      }
+      const n = $('nums');
+      const sh = mk('g', { opacity: '0.7', transform: 'translate(0 1.2)', filter: 'url(#lk-b1)' }, n), fg = mk('g', {}, n);
+      for (let i = 0; i < 8; i++) {
+        const ang = i * 45, rad = (ang - 90) * Math.PI / 180, x = cx + 70 * Math.cos(rad), y = cy + 70 * Math.sin(rad);
+        [[sh, '#000'], [fg, '#e6e8eb']].forEach(([g, f]) => { const t = mk('text', { x: x.toFixed(1), y: y.toFixed(1), 'text-anchor': 'middle', 'dominant-baseline': 'central', transform: `rotate(${ang} ${x.toFixed(1)} ${y.toFixed(1)})`, style: `fill:${f};font-size:17px;font-weight:500;font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif` }, g); t.textContent = String(i * 5); });
+      }
+
+      const whole = $('whole'), shk = $('shackle'), jsh = $('jsh');
+      const rotEls = ['dial', 'knurl', 'faceRot', 'knobRot'].map($);
+      let st, raf = null, dialA = Math.floor(Math.random() * 40) * 9;
+      function render() {
+        whole.setAttribute('transform', `translate(0 ${st.wy.toFixed(2)})`);
+        shk.setAttribute('transform', `translate(0 ${st.sy.toFixed(2)})`);
+        const rot = `rotate(${st.da.toFixed(2)} ${cx} ${cy})`; rotEls.forEach(e => e.setAttribute('transform', rot));
+        jsh.setAttribute('opacity', (0.28 * Math.min(1, 1 - st.sy / OPEN * 0.6)).toFixed(3));
+      }
+      function reset() {
+        st = { t: 0, phase: 'hold', sy: OPEN, sv: 0, wy: 0, wv: 0, da: dialA, dv: 0, dt: dialA, dialStarted: false, dragging: false };
+      }
+      function step(dt) {
+        st.t += dt;
+        if (st.phase === 'hold') { if (st.t > HOLD) st.phase = 'drop'; }
+        else if (st.phase === 'drop') {
+          st.sv += GRAV * dt; st.sy += st.sv * dt;
+          if (st.sy >= 0) { st.sy = 0; st.phase = 'settle'; st.impact = st.t; st.wv = st.sv * IMPULSE; st.sv = -st.sv * SHK_REBOUND; }
+        }
+        if (st.phase === 'settle') {
+          const fs = -SHK_K * st.sy - SHK_C * st.sv; st.sv += fs * dt; st.sy += st.sv * dt; if (st.sy > 0.4) { st.sy = 0.4; st.sv = 0; }
+          const fw = -BODY_K * st.wy - BODY_C * st.wv; st.wv += fw * dt; st.wy += st.wv * dt;
+          if (!st.dialStarted && st.t - st.impact > DIAL_DELAY) {
+            st.dialStarted = true;
+            const idx = Math.floor(Math.random() * 40);
+            const dir = Math.random() < 0.5 ? -1 : 1;
+            let tgt = -idx * 9;
+            while (dir > 0 ? tgt < st.da + MIN_TRAVEL : tgt > st.da - MIN_TRAVEL) tgt += dir * 360;
+            st.dt = tgt;
+          }
+        }
+        if (st.dialStarted && !st.dragging) { const fd = -DIAL_K * (st.da - st.dt) - DIAL_C * st.dv; st.dv += fd * dt; st.da += st.dv * dt; }
+        const done = st.phase === 'settle' && st.dialStarted && !st.dragging && Math.abs(st.da - st.dt) < 0.05 && Math.abs(st.dv) < 0.2 && Math.abs(st.wy) < 0.02 && Math.abs(st.wv) < 0.2;
+        if (done) { st.da = st.dt; st.dv = 0; st.wy = 0; st.sy = 0; dialA = st.dt; return true; }
+        return false;
+      }
+      function loop(prev) {
+        raf = requestAnimationFrame(now => {
+          const dt = Math.min(0.033, (now - prev) / 1000);
+          let fin = false; const sub = 4; for (let i = 0; i < sub && !fin; i++) fin = step(dt / sub);
+          render();
+          if (!fin) loop(now); else raf = null;
+        });
+      }
+      function wake() { if (!raf) raf = requestAnimationFrame(t => loop(t)); }
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function play(delay) {
+        if (raf) cancelAnimationFrame(raf); raf = null; reset();
+        if (reduce) { st.sy = 0; st.phase = 'settle'; st.dialStarted = true; render(); return; }
+        st.t = -(delay || 0); // hold open a moment longer while the popup comes in
+        render(); wake();
+      }
+      reset(); render();
+
+      // drag the dial to spin it
+      const hit = $('hit');
+      const angleOf = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return Math.atan2(p.y - cy - st.wy, p.x - cx) * 180 / Math.PI; };
+      let lastA = 0, lastT = 0, vel = 0;
+      hit.addEventListener('pointerdown', e => {
+        e.preventDefault(); hit.setPointerCapture(e.pointerId); hit.classList.add('drag');
+        st.dragging = true; st.dialStarted = true; st.dv = 0;
+        lastA = angleOf(e); lastT = performance.now(); vel = 0; wake();
+      });
+      hit.addEventListener('pointermove', e => {
+        if (!st.dragging) return;
+        const a = angleOf(e), now = performance.now();
+        let d = a - lastA; if (d > 180) d -= 360; if (d < -180) d += 360;
+        st.da += d;
+        const dt = Math.max(1, now - lastT) / 1000; vel = vel * 0.6 + (d / dt) * 0.4;
+        lastA = a; lastT = now;
+        render();
+      });
+      const release = () => {
+        if (!st.dragging) return;
+        st.dragging = false; hit.classList.remove('drag');
+        if (performance.now() - lastT > 80) vel = 0;
+        st.dv = Math.max(-1500, Math.min(1500, vel));
+        st.dt = Math.round((st.da + st.dv * 0.18) / 9) * 9;
+        wake();
+      };
+      hit.addEventListener('pointerup', release);
+      hit.addEventListener('pointercancel', release);
+
+      window.playLock = play;
+    })();
+
+    // "Not available" popup: a modal on desktop, a bottom sheet in the single
+    // column layout. Opens from any project card or its text panel; the visual
+    // takes the gradient of the card that opened it.
+    (function () {
+      var root = document.documentElement;
+      var modal = document.querySelector('.lock-modal');
+      var sheet = modal.querySelector('.lock-sheet');
+      var visual = modal.querySelector('.lock-visual');
+      var closeBtn = modal.querySelector('.lock-close');
+      var VARS = ['--tone', '--hi', '--lo', '--accent', '--c3'];
+      var shader = null, lastFocus = null, closing = null;
+      var images = Array.prototype.slice.call(document.querySelectorAll('.card-stack .card-image'));
+
+      function open(i) {
+        if (closing) { clearTimeout(closing); closing = null; }
+        var cs = getComputedStyle(images[i]);
+        VARS.forEach(function (v) { visual.style.setProperty(v, cs.getPropertyValue(v).trim()); });
+        if (shader && window.dropCardShader) window.dropCardShader(shader);
+        shader = null;
+        lastFocus = document.activeElement;
+        root.classList.add('lock-open');
+        modal.hidden = false;
+        modal.setAttribute('aria-hidden', 'false');
+        // start the shader once the popup has its size
+        requestAnimationFrame(function () {
+          if (window.addCardShader) shader = window.addCardShader(visual, i);
+          modal.classList.add('is-open');
+          closeBtn.focus({ preventScroll: true });
+        });
+        if (window.playLock) window.playLock(0.9); // locks half a second after the popup is up
+      }
+      function close() {
+        if (!modal.classList.contains('is-open')) return;
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        root.classList.remove('lock-open');
+        if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+        closing = setTimeout(function () {
+          modal.hidden = true;
+          if (shader && window.dropCardShader) window.dropCardShader(shader);
+          shader = null; closing = null;
+        }, 400);
+      }
+
+      // which card a click landed on: the card itself, or (single column) the
+      // text panel cloned in right after it
+      function cardIndex(el) {
+        var card = el.closest('.card-stack .card');
+        if (!card) {
+          var cap = el.closest('.card-caption');
+          if (cap) card = cap.previousElementSibling;
+        }
+        if (!card) return -1;
+        var img = card.querySelector('.card-image');
+        return images.indexOf(img);
+      }
+      var stack = document.querySelector('.card-stack');
+      stack.addEventListener('click', function (e) {
+        var i = cardIndex(e.target);
+        if (i >= 0) open(i);
+      });
+      stack.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var i = cardIndex(e.target);
+        if (i >= 0) { e.preventDefault(); open(i); }
+      });
+      document.querySelectorAll('.card-stack .card').forEach(function (c) {
+        c.setAttribute('role', 'button');
+        c.setAttribute('tabindex', '0');
+        c.setAttribute('aria-label', 'Open project');
+      });
+
+      closeBtn.addEventListener('click', close);
+      modal.querySelector('.lock-backdrop').addEventListener('click', close);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') close();
+        if (e.key === 'Tab' && modal.classList.contains('is-open')) { e.preventDefault(); closeBtn.focus(); }
+      });
+
+      // bottom sheet: drag it down to dismiss
+      var startY = null, dy = 0;
+      sheet.addEventListener('pointerdown', function (e) {
+        if (!root.classList.contains('is-mobile') || e.target.closest('#lk-hit, .lock-close')) return;
+        startY = e.clientY; dy = 0; sheet.classList.add('is-dragging');
+      });
+      window.addEventListener('pointermove', function (e) {
+        if (startY === null) return;
+        dy = Math.max(0, e.clientY - startY);
+        sheet.style.transform = 'translateY(' + dy + 'px)';
+      });
+      function endDrag() {
+        if (startY === null) return;
+        startY = null; sheet.classList.remove('is-dragging'); sheet.style.transform = '';
+        if (dy > 90) close();
+      }
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+      // no page scrolling behind it on touch screens
+      modal.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+      modal.addEventListener('wheel', function (e) { e.preventDefault(); }, { passive: false });
     })();
   </script>
 </body>
