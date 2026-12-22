@@ -1028,11 +1028,11 @@
     letter-spacing: 0.22px;
     color: rgb(152 152 153);
   }
-  /* single column: a sheet that slides up, 8px in from the sides and 16px
-     above the bottom */
+  /* single column: a sheet that slides up, lined up with the page grid's
+     edges and 12px above the bottom */
   html.is-mobile .lock-modal {
     align-items: flex-end;
-    padding: 0 8px calc(16px + env(safe-area-inset-bottom));
+    padding: 0 var(--gutter) calc(12px + env(safe-area-inset-bottom));
   }
   /* the sheet slides in whole on mobile; nothing fades */
   html.is-mobile :is(.lock-visual, .lock-text, .lock-close), html.is-mobile .lock-sheet::after { opacity: 1; }
