@@ -503,9 +503,14 @@
     width: 200px;
     height: auto;
     transform: translate(-50%, -50%);
+    transition: transform 400ms cubic-bezier(.2, .7, .2, 1);
     pointer-events: none;
     -webkit-user-select: none;
     user-select: none;
+  }
+  /* grows 10% while the card is hovered (mouse and trackpad only) */
+  @media (hover: hover) {
+    .card:hover .card-logo { transform: translate(-50%, -50%) scale(1.1); }
   }
 
   .card-image.has-shader::before {
@@ -531,7 +536,8 @@
   .card:nth-child(3 of .card) .card-image { --tone: #C4B8EB; --hi: #E8E2FB; --lo: #7C64E2; --accent: #F2A9D9; --c3: #6FD3F2; --drift-delay: -3s; }   /* lavender + pink */
   .card:nth-child(4 of .card) .card-image { --tone: #FEE283; --hi: #FFF4C8; --lo: #F2AE1E; --accent: #FFB27A; --c3: #6FC3FF; --drift-delay: -6s; }   /* pale yellow + peach */
   .card:nth-child(5 of .card) .card-image { --tone: #9BCEAA; --hi: #D0EDD8; --lo: #33A06C; --accent: #86D2CC; --c3: #E2E36A; --drift-delay: -12s; }  /* green + teal */
-  .card:nth-child(6 of .card) .card-image { --tone: #70CFFF; --hi: #B0E6FF; --lo: #1279F5; --accent: #A08CFF; --c3: #E35BBE; --drift-delay: 0s; }    /* blue + violet */
+  .card:nth-child(6 of .card) .card-image { --tone: #FFA98A; --hi: #FFD8C8; --lo: #F0603A; --accent: #FFC86B; --c3: #8F8CFF; --drift-delay: -18s; }  /* coral + gold */
+  .card:nth-child(7 of .card) .card-image { --tone: #70CFFF; --hi: #B0E6FF; --lo: #1279F5; --accent: #A08CFF; --c3: #E35BBE; --drift-delay: 0s; }    /* blue + violet */
 
   @media (prefers-reduced-motion: reduce) {
     .card-stack {
@@ -1191,7 +1197,7 @@
       <h1 class="name animate__animated animate__fadeIn animate_slow">Brandon <span class="kern-la">L</span>al</h1>
       <div class="project-info" aria-live="polite">
         <div class="project-info-item">
-          <h2 class="project-title">Reddit Ads in Search and Agentic Conversation</h2>
+          <h2 class="project-title">Reddit Ads in Search and Agentic Conversations</h2>
           <p class="project-desc">A short line of supporting text for the card. Swap this for the real content.</p>
         </div>
         <div class="project-info-item">
@@ -1208,6 +1214,10 @@
         </div>
         <div class="project-info-item">
           <h2 class="project-title">LinkedIn Content Creation and Consumption</h2>
+          <p class="project-desc">A short line of supporting text for the card. Swap this for the real content.</p>
+        </div>
+        <div class="project-info-item">
+          <h2 class="project-title">LinkedIn Creator Analytics</h2>
           <p class="project-desc">A short line of supporting text for the card. Swap this for the real content.</p>
         </div>
         <div class="project-info-item">
@@ -1240,6 +1250,9 @@
         </div>
         <div class="card">
           <div class="card-image" role="img" aria-label="Reddit project"><img class="card-logo" src="reddit-lockup.svg" alt=""></div>
+        </div>
+        <div class="card">
+          <div class="card-image" role="img" aria-label="LinkedIn project"><img class="card-logo" src="linkedin-wordmark.png" alt=""></div>
         </div>
         <div class="card">
           <div class="card-image" role="img" aria-label="LinkedIn project"><img class="card-logo" src="linkedin-wordmark.png" alt=""></div>
@@ -1446,7 +1459,7 @@
       var TAPER = 4;             // fewest copies above the word (5 layers with it)
       var MAX_CROP = 0.86;       // lowest copy shows 86% of the word's height...
       var MIN_CROP = 0.30;       // ...the top copy about 30%
-      var GAP = 4;               // px gap between rows
+      var GAP = 2;               // px gap between rows
       var CLEAR = 16;            // room to leave below the last card
       var FADE = 90;             // px of scrolling over which a copy fades in
       var CARD_GAP = 32;         // gap between the last card and the word (CSS)
@@ -1887,7 +1900,8 @@
         { ang: -1.05, sx: 0.9, sy: 1.0, freq: 1.0 },
         { ang:  0.95, sx: 1.1, sy: 1.0, freq: 1.0 },
         { ang: -0.35, sx: 1.0, sy: 1.0, freq: 1.0 },
-        { ang:  0.25, sx: 1.3, sy: 1.0, freq: 1.0 }
+        { ang:  0.25, sx: 1.3, sy: 1.0, freq: 1.0 },
+        { ang: -0.55, sx: 1.15, sy: 1.0, freq: 1.0 }
       ];
       var items = [];
 
@@ -1939,7 +1953,7 @@
                  visible: false, offset: idx * 13.7 };
       }
 
-      var ASSET_ORDER = [5, 4, 3, 1, 2, 0];
+      var ASSET_ORDER = [5, 4, 3, 1, 2, 6, 0]; // 6: Creator Analytics' own visual
 
       // for the "not available" popup: a live copy of a card's visual
       var lastT = 0;
