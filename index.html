@@ -494,6 +494,20 @@
     filter: blur(9px);
   }
 
+  /* company logo centered on a card's visual, above the gradient */
+  .card-logo {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    width: 200px;
+    height: auto;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
   .card-image.has-shader::before {
     display: none;
   }
@@ -961,7 +975,7 @@
     justify-content: center;
     gap: 8px; /* lock, then the code slots centered below it */
     aspect-ratio: auto;
-    padding: 40px 0;
+    padding: 24px 0 16px;
     background-color: rgba(22, 22, 24, .78);
     -webkit-backdrop-filter: saturate(180%) blur(28px);
     backdrop-filter: saturate(180%) blur(28px);
@@ -1023,6 +1037,7 @@
     padding: 31px 30px 32px;
     background-color: #1D1D20;
     border-radius: 0 0 28px 28px;
+    text-align: center;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1); /* line between the glass and the text, same as the outline */
   }
   .lock-title {
@@ -1035,7 +1050,7 @@
     color: rgb(239 239 239);
   }
   .lock-sub {
-    margin: 6px 0 0;
+    margin: 10px 0 0;
     font-family: 'NeuMontreal', sans-serif;
     font-weight: normal;
     font-size: 16px;
@@ -1043,24 +1058,29 @@
     letter-spacing: 0.22px;
     color: rgb(152 152 153);
   }
-  /* single column: a sheet that slides up, lined up with the page grid's
-     edges and 12px above the bottom */
-  html.is-mobile .lock-modal {
-    align-items: flex-end;
-    padding: 0 var(--gutter) calc(12px + env(safe-area-inset-bottom) + var(--kb, 0px)); /* --kb: the on-screen keyboard's height */
-  }
-  /* the sheet slides in whole on mobile; nothing fades */
-  html.is-mobile :is(.lock-visual, .lock-text, .lock-close), html.is-mobile .lock-sheet::after, html.is-mobile .lock-sheet::before { opacity: 1; }
-  /* the lock area hugs the lock: 32px above and below it */
-  html.is-mobile .lock-visual { aspect-ratio: auto; padding: 32px 0; }
+  /* single column (iPad and phone): the lock area hugs the lock, 16px above
+     it and 8px below */
+  html.is-mobile .lock-visual { aspect-ratio: auto; padding: 16px 0 8px; }
   html.is-mobile .lock-svg { height: 272px; } /* the size it had at 75.6% of the iPad's 16:9 area */
-  html.is-mobile .lock-sheet {
-    width: 100%;
-    transform: translateY(calc(100% + 60px));
-    transition: transform 560ms cubic-bezier(.2, .8, .2, 1);
+  /* phone only: a bottom sheet that slides up, lined up with the page grid's
+     edges and 12px above the bottom, with a full-width button. iPad keeps the
+     centered popup and the button sized to its label, as on desktop. */
+  @media (max-width: 640px) {
+    html.is-mobile .lock-modal {
+      align-items: flex-end;
+      padding: 0 var(--gutter) calc(12px + env(safe-area-inset-bottom) + var(--kb, 0px)); /* --kb: the on-screen keyboard's height */
+    }
+    /* the sheet slides in whole; nothing fades */
+    html.is-mobile :is(.lock-visual, .lock-text, .lock-close), html.is-mobile .lock-sheet::after, html.is-mobile .lock-sheet::before { opacity: 1; }
+    html.is-mobile .lock-sheet {
+      width: 100%;
+      transform: translateY(calc(100% + 60px));
+      transition: transform 560ms cubic-bezier(.2, .8, .2, 1);
+    }
+    html.is-mobile .lock-modal.is-open .lock-sheet { transform: none; }
+    html.is-mobile .lock-sheet.is-dragging { transition: none; }
+    html.is-mobile .lock-contact { display: flex; width: 100%; }
   }
-  html.is-mobile .lock-modal.is-open .lock-sheet { transform: none; }
-  html.is-mobile .lock-sheet.is-dragging { transition: none; }
   /* phone: the phone card's padding and type */
   @media (max-width: 640px) {
     .lock-close { top: 14px; right: 14px; width: 32px; height: 32px; }
@@ -1069,8 +1089,31 @@
     .lock-title { font-size: 21px; line-height: 22px; letter-spacing: 0.21px; }
     .lock-sub { font-size: 13px; line-height: 18px; letter-spacing: 0.18px; }
   }
+  /* contact button: white, sized to its label on desktop, full width in the
+     single column layout */
+  .lock-contact {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    margin-top: 22px;
+    padding: 0 28px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background-color: #FFFFFF;
+    color: #1D1D20;
+    font-family: 'NeuMontrealMedium', sans-serif;
+    font-size: 15px;
+    letter-spacing: 0.2px;
+    text-decoration: none;
+    transition: background-color 200ms ease;
+  }
+  .lock-contact:hover { background-color: #E6E6E6; }
+  .lock-contact:active { background-color: #D9D9D9; transition-duration: 0s; }
+  .lock-contact:focus-visible { outline: 2px solid #EFEFEF; outline-offset: 3px; }
   /* 4 digit code: each digit turns the dial; the code is always wrong */
   .lock-code { position: relative; z-index: 2; display: flex; gap: 10px; }
+  .lock-code { display: none; } /* hidden for now; delete this line to bring the code back */
   .lock-digit {
     -webkit-appearance: none;
     appearance: none;
@@ -1174,22 +1217,22 @@
       <!-- Placeholder content: replace with the real card copy -->
       <div class="card-stack">
         <div class="card">
-          <div class="card-image" role="img" aria-label="Project placeholder image"></div>
+          <div class="card-image" role="img" aria-label="Reddit project"><img class="card-logo" src="reddit-lockup.svg" alt=""></div>
         </div>
         <div class="card">
-          <div class="card-image" role="img" aria-label="Project placeholder image"></div>
+          <div class="card-image" role="img" aria-label="Reddit project"><img class="card-logo" src="reddit-lockup.svg" alt=""></div>
         </div>
         <div class="card">
-          <div class="card-image" role="img" aria-label="Project placeholder image"></div>
+          <div class="card-image" role="img" aria-label="LinkedIn project"><img class="card-logo" src="linkedin-wordmark.png" alt=""></div>
         </div>
         <div class="card">
-          <div class="card-image" role="img" aria-label="Project placeholder image"></div>
+          <div class="card-image" role="img" aria-label="LinkedIn project"><img class="card-logo" src="linkedin-wordmark.png" alt=""></div>
         </div>
         <div class="card">
-          <div class="card-image" role="img" aria-label="Project placeholder image"></div>
+          <div class="card-image" role="img" aria-label="LinkedIn project"><img class="card-logo" src="linkedin-wordmark.png" alt=""></div>
         </div>
         <div class="card">
-          <div class="card-image" role="img" aria-label="Project placeholder image"></div>
+          <div class="card-image" role="img" aria-label="LinkedIn project"><img class="card-logo" src="linkedin-wordmark.png" alt=""></div>
         </div>
       </div>
     </div>
@@ -2081,8 +2124,9 @@
         </button>
       </div>
       <div class="lock-text">
-        <h2 class="lock-title" id="lock-title">This content is not available</h2>
-        <p class="lock-sub" id="lock-sub">Check back soon</p>
+        <h2 class="lock-title" id="lock-title">This project is protected.</h2>
+        <p class="lock-sub" id="lock-sub">This work is under an NDA. Please reach out to learn more.</p>
+        <a class="lock-contact" href="mailto:brandondavelal@gmail.com">Contact Brandon</a>
       </div>
     </div>
   </div>
@@ -2275,6 +2319,8 @@
       var visual = modal.querySelector('.lock-visual');
       var closeBtn = modal.querySelector('.lock-close');
       var lastFocus = null, closing = null;
+      var phone = window.matchMedia('(max-width: 640px)'); // the bottom sheet; iPad and desktop get the centered popup
+      function isSheet() { return phone.matches && root.classList.contains('is-mobile'); }
       var code = modal.querySelector('.lock-code');
       var digits = Array.prototype.slice.call(code.querySelectorAll('.lock-digit'));
       var failing = null;
@@ -2345,7 +2391,7 @@
           modal.classList.add('is-open');
           closeBtn.focus({ preventScroll: true });
         });
-        if (window.playLock) window.playLock(root.classList.contains('is-mobile') ? 0.35 : 0.1); // shorter wait on desktop, where the popup appears faster
+        if (window.playLock) window.playLock(isSheet() ? 0.35 : 0.1); // shorter wait for the centered popup, which appears faster
       }
       function close() {
         if (!modal.classList.contains('is-open')) return;
@@ -2394,7 +2440,8 @@
         if (e.key === 'Tab' && modal.classList.contains('is-open')) {
           // keep focus inside the popup: the close button and the code slots
           e.preventDefault();
-          var f = [closeBtn].concat(digits), at = f.indexOf(document.activeElement);
+          var f = [closeBtn].concat(digits, [modal.querySelector('.lock-contact')]).filter(function (x) { return x.offsetParent !== null; });
+          var at = f.indexOf(document.activeElement);
           f[(at + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
         }
       });
@@ -2402,7 +2449,7 @@
       // bottom sheet: drag it down to dismiss
       var startY = null, dy = 0;
       sheet.addEventListener('pointerdown', function (e) {
-        if (!root.classList.contains('is-mobile') || e.target.closest('#lk-hit, .lock-close, .lock-code')) return;
+        if (!isSheet() || e.target.closest('#lk-hit, .lock-close, .lock-code, .lock-contact')) return;
         startY = e.clientY; dy = 0; sheet.classList.add('is-dragging');
       });
       window.addEventListener('pointermove', function (e) {
