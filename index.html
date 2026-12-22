@@ -956,8 +956,12 @@
   /* the lock sits on the same blurred black glass as the nav */
   .lock-visual {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 8px; /* lock, then the code slots centered below it */
+    aspect-ratio: auto;
+    padding: 40px 0;
     background-color: rgba(22, 22, 24, .78);
     -webkit-backdrop-filter: saturate(180%) blur(28px);
     backdrop-filter: saturate(180%) blur(28px);
@@ -966,7 +970,7 @@
   .lock-svg {
     position: relative;
     z-index: 2;
-    height: 84%;
+    height: 238px; /* the size it had at 75.6% of the desktop popup's 16:9 area */
     width: auto;
     aspect-ratio: 380 / 460;
     overflow: visible; /* let the soft shadow spread past the lock's box */
@@ -1043,10 +1047,13 @@
      edges and 12px above the bottom */
   html.is-mobile .lock-modal {
     align-items: flex-end;
-    padding: 0 var(--gutter) calc(12px + env(safe-area-inset-bottom));
+    padding: 0 var(--gutter) calc(12px + env(safe-area-inset-bottom) + var(--kb, 0px)); /* --kb: the on-screen keyboard's height */
   }
   /* the sheet slides in whole on mobile; nothing fades */
   html.is-mobile :is(.lock-visual, .lock-text, .lock-close), html.is-mobile .lock-sheet::after, html.is-mobile .lock-sheet::before { opacity: 1; }
+  /* the lock area hugs the lock: 32px above and below it */
+  html.is-mobile .lock-visual { aspect-ratio: auto; padding: 32px 0; }
+  html.is-mobile .lock-svg { height: 272px; } /* the size it had at 75.6% of the iPad's 16:9 area */
   html.is-mobile .lock-sheet {
     width: 100%;
     transform: translateY(calc(100% + 60px));
@@ -1057,9 +1064,47 @@
   /* phone: the phone card's padding and type */
   @media (max-width: 640px) {
     .lock-close { top: 14px; right: 14px; width: 32px; height: 32px; }
+    html.is-mobile .lock-svg { height: 216px; } /* the size it had at 63% of the phone's square area */
     .lock-text { padding: 27px 26px 28px; }
     .lock-title { font-size: 21px; line-height: 22px; letter-spacing: 0.21px; }
     .lock-sub { font-size: 13px; line-height: 18px; letter-spacing: 0.18px; }
+  }
+  /* 4 digit code: each digit turns the dial; the code is always wrong */
+  .lock-code { position: relative; z-index: 2; display: flex; gap: 10px; }
+  .lock-digit {
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+    width: 52px;
+    height: 60px;
+    margin: 0;
+    padding: 0;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    background-color: rgba(255, 255, 255, .05);
+    color: #EFEFEF;
+    font-family: 'NeuMontreal', sans-serif;
+    font-size: 24px;
+    text-align: center;
+    caret-color: #EFEFEF; /* blinking cursor in the active slot */
+    outline: none;
+    transition: border-color 200ms ease, background-color 200ms ease;
+  }
+  .lock-digit:focus { border-color: rgba(255, 255, 255, .45); background-color: rgba(255, 255, 255, .08); }
+  .lock-code.is-wrong .lock-digit { border-color: rgba(255, 110, 98, .75); }
+  @keyframes lk-shake {
+    0%, 100% { translate: 0 0; }
+    14% { translate: -10px 0; }
+    28% { translate: 9px 0; }
+    42% { translate: -7px 0; }
+    57% { translate: 5px 0; }
+    71% { translate: -3px 0; }
+    85% { translate: 1px 0; }
+  }
+  .lk-shake { animation: lk-shake 520ms cubic-bezier(.36, .07, .19, .97); }
+  @media (max-width: 640px) {
+    .lock-code { gap: 8px; }
+    .lock-digit { width: 48px; height: 56px; font-size: 22px; border-radius: 12px; }
   }
   /* project cards open the popup */
   .card-stack .card, html.is-mobile .card-caption { cursor: pointer; }
@@ -2024,6 +2069,12 @@
 <circle id="lk-hit" cx="190" cy="330" r="118" fill="transparent"/>
 </g>
 </svg>
+        <div class="lock-code" role="group" aria-label="Enter the 4 digit code">
+          <input class="lock-digit" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 1">
+          <input class="lock-digit" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 2">
+          <input class="lock-digit" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 3">
+          <input class="lock-digit" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 4">
+        </div>
         </div>
         <button class="lock-close" type="button" aria-label="Close">
           <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1 L11 11 M11 1 L1 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -2200,6 +2251,18 @@
       hit.addEventListener('pointercancel', release);
 
       window.playLock = play;
+      // turn the dial so number n (0-39) sits under the pointer, clockwise
+      // (dir 1) or counterclockwise (-1), at least a little way round
+      window.spinLockTo = (n, dir) => {
+        if (reduce) { st.da = st.dt = -n * 9; render(); return; }
+        st.dialStarted = true; st.dragging = false;
+        let tgt = -n * 9;
+        if (dir > 0) { while (tgt < st.dt + 18) tgt += 360; while (tgt - 360 >= st.dt + 18) tgt -= 360; }
+        else { while (tgt > st.dt - 18) tgt -= 360; while (tgt + 360 <= st.dt - 18) tgt += 360; }
+        st.dt = tgt; wake();
+      };
+      window.shakeLock = () => { wrap.classList.remove('lk-shake'); void wrap.offsetWidth; wrap.classList.add('lk-shake'); };
+      wrap.addEventListener('animationend', () => wrap.classList.remove('lk-shake'));
     })();
 
     // "Not available" popup: a modal on desktop, a bottom sheet in the single
@@ -2212,11 +2275,69 @@
       var visual = modal.querySelector('.lock-visual');
       var closeBtn = modal.querySelector('.lock-close');
       var lastFocus = null, closing = null;
+      var code = modal.querySelector('.lock-code');
+      var digits = Array.prototype.slice.call(code.querySelectorAll('.lock-digit'));
+      var failing = null;
+      function clearCode() {
+        if (failing) { clearTimeout(failing); failing = null; }
+        code.classList.remove('is-wrong');
+        digits.forEach(function (d) { d.value = ''; d.readOnly = false; });
+      }
+      function firstEmpty() { for (var k = 0; k < digits.length; k++) if (!digits[k].value) return k; return digits.length - 1; }
+      digits.forEach(function (d, k) {
+        d.addEventListener('focus', function () {
+          var f = firstEmpty(); // always fill in order
+          if (!failing && f < k && !digits[k].value) digits[f].focus();
+        });
+        d.addEventListener('input', function () {
+          // fast typing can land two digits in one slot: keep the first, carry the rest on
+          var v = d.value.replace(/\D/g, '');
+          d.value = v.charAt(0);
+          if (!d.value) return;
+          if (window.spinLockTo) window.spinLockTo(+d.value, k % 2 ? -1 : 1);
+          if (k < digits.length - 1) {
+            digits[k + 1].focus();
+            if (v.length > 1) { digits[k + 1].value = v.slice(1); digits[k + 1].dispatchEvent(new Event('input')); }
+            return;
+          }
+          if (failing) return;
+          // all four in: let the dial land, then fail
+          digits.forEach(function (x) { x.readOnly = true; });
+          failing = setTimeout(function () {
+            code.classList.add('is-wrong');
+            if (window.shakeLock) window.shakeLock();
+            failing = setTimeout(function () {
+              failing = null;
+              clearCode();
+              digits[0].focus({ preventScroll: true });
+            }, 600);
+          }, 650);
+        });
+        d.addEventListener('keydown', function (e) {
+          if (e.key === 'Backspace' && !d.value && k > 0 && !failing) {
+            e.preventDefault(); digits[k - 1].value = ''; digits[k - 1].focus();
+          }
+        });
+        d.addEventListener('paste', function (e) {
+          e.preventDefault();
+          if (failing) return;
+          var t = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\D/g, '').slice(0, digits.length - k);
+          if (t) { d.value = t; d.dispatchEvent(new Event('input')); }
+        });
+      });
+      // keep the sheet above the on-screen keyboard
+      var vv = window.visualViewport;
+      function liftForKeyboard() {
+        var kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+        modal.style.setProperty('--kb', Math.round(kb) + 'px');
+      }
+      if (vv) { vv.addEventListener('resize', liftForKeyboard); vv.addEventListener('scroll', liftForKeyboard); }
       var images = Array.prototype.slice.call(document.querySelectorAll('.card-stack .card-image'));
 
       function open(i) {
         if (closing) { clearTimeout(closing); closing = null; }
         lastFocus = document.activeElement;
+        clearCode();
         root.classList.add('lock-open');
         modal.hidden = false;
         modal.setAttribute('aria-hidden', 'false');
@@ -2270,13 +2391,18 @@
       modal.querySelector('.lock-backdrop').addEventListener('click', close);
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') close();
-        if (e.key === 'Tab' && modal.classList.contains('is-open')) { e.preventDefault(); closeBtn.focus(); }
+        if (e.key === 'Tab' && modal.classList.contains('is-open')) {
+          // keep focus inside the popup: the close button and the code slots
+          e.preventDefault();
+          var f = [closeBtn].concat(digits), at = f.indexOf(document.activeElement);
+          f[(at + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+        }
       });
 
       // bottom sheet: drag it down to dismiss
       var startY = null, dy = 0;
       sheet.addEventListener('pointerdown', function (e) {
-        if (!root.classList.contains('is-mobile') || e.target.closest('#lk-hit, .lock-close')) return;
+        if (!root.classList.contains('is-mobile') || e.target.closest('#lk-hit, .lock-close, .lock-code')) return;
         startY = e.clientY; dy = 0; sheet.classList.add('is-dragging');
       });
       window.addEventListener('pointermove', function (e) {
