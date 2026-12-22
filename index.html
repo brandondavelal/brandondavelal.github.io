@@ -1962,7 +1962,7 @@
 <defs>
 <filter id="lk-grain" x="0" y="0" width="100%" height="100%">
 <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" stitchTiles="stitch"/>
-<feColorMatrix type="matrix" values="0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.5 -0.13"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.4 -0.105"/>
 </filter>
 <filter id="lk-b10" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="10"/></filter>
 <filter id="lk-b30" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="30"/></filter>
@@ -2091,7 +2091,7 @@
     // shackle drops closed, the body dips on a spring and the dial spins to a
     // random number. Plays each time the "not available" popup opens.
     (function () {
-      const BRUSH = 0.335;
+      const BRUSH = 0.27; // brushed-metal strength
       const OPEN = -24; // the notched end clears the body when open and hides in it when shut
       const HOLD = 0.15;
       const GRAV = 1500;
