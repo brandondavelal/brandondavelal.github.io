@@ -588,6 +588,9 @@
   @keyframes navLineDraw {
     to { transform: scaleX(1); }
   }
+  /* single column: the bottom line draws in from the right, meeting the top
+     line that draws from the left */
+  html.is-mobile .nav-line { transform-origin: right; }
 
   @media (prefers-reduced-motion: reduce) {
     .nav-line { transform: none; animation: lineFadeOut 0s 0s forwards; }
@@ -1001,6 +1004,22 @@
     height: 100%;
     overflow: visible;
   }
+  .lock-svg > .lk-shk-box {
+    position: absolute;
+    inset: -40px; /* room for the shackle's top and shadows past the lock's box */
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(ellipse calc((100% - 80px) * .3513) calc((100% - 80px) * .2902) at 50% calc(40px + (100% - 80px) * .630435), transparent 98%, #000 100%);
+    mask-image: radial-gradient(ellipse calc((100% - 80px) * .3513) calc((100% - 80px) * .2902) at 50% calc(40px + (100% - 80px) * .630435), transparent 98%, #000 100%);
+  }
+  .lk-shk-box > svg {
+    position: absolute;
+    top: 40px;
+    left: 40px;
+    width: calc(100% - 80px);
+    height: calc(100% - 80px);
+    overflow: visible;
+    will-change: transform;
+  }
   .lock-svg > svg.lk-move {
     will-change: transform;
     transform-origin: 50% 63.0435%; /* the dial's center, (190, 330) in the 0 40 380 460 viewBox */
@@ -1063,12 +1082,12 @@
   html.is-mobile .lock-visual { aspect-ratio: auto; padding: 16px 0 8px; }
   html.is-mobile .lock-svg { height: 272px; } /* the size it had at 75.6% of the iPad's 16:9 area */
   /* phone only: a bottom sheet that slides up, lined up with the page grid's
-     edges and 12px above the bottom, with a full-width button. iPad keeps the
+     edges and 28px above the bottom, with a full-width button. iPad keeps the
      centered popup and the button sized to its label, as on desktop. */
   @media (max-width: 640px) {
     html.is-mobile .lock-modal {
       align-items: flex-end;
-      padding: 0 var(--gutter) calc(12px + env(safe-area-inset-bottom) + var(--kb, 0px)); /* --kb: the on-screen keyboard's height */
+      padding: 0 var(--gutter) calc(28px + env(safe-area-inset-bottom) + var(--kb, 0px)); /* --kb: the on-screen keyboard's height */
     }
     /* the sheet slides in whole; nothing fades */
     html.is-mobile :is(.lock-visual, .lock-text, .lock-close), html.is-mobile .lock-sheet::after, html.is-mobile .lock-sheet::before { opacity: 1; }
@@ -2015,10 +2034,10 @@
 <filter id="lk-b3" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
 <filter id="lk-b1" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="0.7"/></filter>
 <linearGradient id="lk-shk" gradientUnits="userSpaceOnUse" x1="124" y1="0" x2="256" y2="0">
-<stop offset="0" stop-color="#868b92"/><stop offset="0.3" stop-color="#c3c7cc"/><stop offset="0.55" stop-color="#aeb2b8"/><stop offset="1" stop-color="#6c7178"/>
+<stop offset="0" stop-color="#9a9fa6"/><stop offset="0.3" stop-color="#dadde1"/><stop offset="0.55" stop-color="#c3c7cc"/><stop offset="1" stop-color="#7f848b"/>
 </linearGradient>
 <linearGradient id="lk-body" x1="0.2" y1="0" x2="0.8" y2="1">
-<stop offset="0" stop-color="#d9dce0"/><stop offset="0.5" stop-color="#bfc3c8"/><stop offset="1" stop-color="#979ca3"/>
+<stop offset="0" stop-color="#e8eaed"/><stop offset="0.5" stop-color="#d0d3d7"/><stop offset="1" stop-color="#a9adb3"/>
 </linearGradient>
 <linearGradient id="lk-well" x1="0.3" y1="0" x2="0.7" y2="1">
 <stop offset="0" stop-color="#5a5e64"/><stop offset="1" stop-color="#e9ebee"/>
@@ -2049,12 +2068,13 @@
 <path d="M110 224 V140 A80 80 0 0 1 270 140 V300 A14 14 0 0 1 242 300 V140 A52 52 0 0 0 138 140 V212 L127 215 V219 H138 V224 A4 4 0 0 1 134 228 H114 A4 4 0 0 1 110 224 Z" fill="url(#lk-shk)"/>
 <g id="lk-shkBrush" clip-path="url(#lk-cShk)"></g>
 <g clip-path="url(#lk-cShk)">
-<path d="M118 250 V140 A72 72 0 0 1 224.9 76.7" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="7" filter="url(#lk-b3)"/>
+<path d="M118 250 V140 A72 72 0 0 1 224.9 76.7" fill="none" stroke="#fff" stroke-opacity="0.8" stroke-width="7" filter="url(#lk-b3)"/>
 <path d="M262 140 V300" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="8" filter="url(#lk-b3)"/>
 <path d="M140 250 V142 A50 50 0 0 1 240 142 V300" fill="none" stroke="#000" stroke-opacity="0.22" stroke-width="5" filter="url(#lk-b3)"/>
 <path d="M138 210.5 L126 213.5" fill="none" stroke="#000" stroke-opacity="0.45" stroke-width="2.5"/>
 <path d="M126 220.5 H138" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="2"/>
 <path d="M110 228 H138" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="3"/>
+<path d="M110 224 V140 A80 80 0 0 1 270 140 V300 A14 14 0 0 1 242 300 V140 A52 52 0 0 0 138 140 V212 L127 215 V219 H138 V224 A4 4 0 0 1 134 228 H114 A4 4 0 0 1 110 224 Z" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="2"/>
 <rect x="94" y="50" width="192" height="270" filter="url(#lk-grain)"/>
 </g>
 </g>
@@ -2065,9 +2085,10 @@
 <g id="lk-bodyCone"></g>
 <rect x="50" y="190" width="280" height="280" filter="url(#lk-grain)"/>
 </g>
-<path d="M95 235 A134 134 0 0 1 285 235" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="2" filter="url(#lk-b1)"/>
+<path d="M95 235 A134 134 0 0 1 285 235" fill="none" stroke="#fff" stroke-opacity="0.85" stroke-width="2" filter="url(#lk-b1)"/>
 <path d="M300 405 A134 134 0 0 1 120 445" fill="none" stroke="#2c3035" stroke-opacity="0.5" stroke-width="3" filter="url(#lk-b1)"/>
 <circle cx="190" cy="330" r="134.5" fill="none" stroke="#3d4147" stroke-opacity="0.55" stroke-width="1"/>
+<circle cx="190" cy="330" r="133.5" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="1"/>
 <circle cx="190" cy="330" r="116" fill="url(#lk-well)"/>
 <circle cx="190" cy="330" r="108" fill="url(#lk-face)"/>
 <g clip-path="url(#lk-cFace)">
@@ -2124,9 +2145,9 @@
         </button>
       </div>
       <div class="lock-text">
-        <h2 class="lock-title" id="lock-title">This project is protected.</h2>
+        <h2 class="lock-title" id="lock-title">This project is protected</h2>
         <p class="lock-sub" id="lock-sub">This work is under an NDA. Please reach out to learn more.</p>
-        <a class="lock-contact" href="mailto:brandondavelal@gmail.com">Contact Brandon</a>
+        <a class="lock-contact" href="mailto:brandondavelal@gmail.com">Send message</a>
       </div>
     </div>
   </div>
@@ -2167,9 +2188,9 @@
         wedge(g, 225, 34, R, '#ffffff', 0.55 * k, blur); wedge(g, 225, 10, R, '#ffffff', 0.35 * k, 'b3');
         wedge(g, 45, 30, R, '#ffffff', 0.32 * k, blur); wedge(g, 135, 46, R, '#1e2125', 0.28 * k, blur); wedge(g, 315, 46, R, '#1e2125', 0.24 * k, blur);
       }
-      spin($('bodySpin'), 2, 134, 0.55, '#ffffff', '#2a2e33', 0.22); cones($('bodyCone'), 150, 1, 'b10');
+      spin($('bodySpin'), 2, 134, 0.55, '#ffffff', '#2a2e33', 0.22); cones($('bodyCone'), 150, 1.25, 'b10');
       spin($('faceSpin'), 30, 108, 0.6, '#9aa0a8', '#000000', 0.18); cones($('faceCone'), 120, 0.35, 'b10');
-      spin($('knobSpin'), 1, 30, 0.45, '#b8bcc2', '#000000', 0.25); cones($('knobCone'), 34, 0.6, 'b3');
+      spin($('knobSpin'), 1, 30, 0.45, '#b8bcc2', '#000000', 0.25); cones($('knobCone'), 34, 0.75, 'b3');
       const sb = $('shkBrush');
       for (let o = -14; o <= 14; o += 0.35 + rnd() * 0.45) {
         const r = 66 - o; const l = rnd() < 0.5;
@@ -2210,6 +2231,10 @@
         });
         [shkL, dialL, knurlL] = [layers[1], layers[3], layers[5]];
         [shkL, dialL, knurlL].forEach(l => l.classList.add('lk-move'));
+        // the shackle sits in a box masked off over the body, so it can't
+        // flash on top of the body while the layers first draw
+        const shkBox = document.createElement('div'); shkBox.className = 'lk-shk-box';
+        shkL.replaceWith(shkBox); shkBox.appendChild(shkL);
         svg.replaceWith(wrap);
         svg = layers[layers.length - 1]; // holds the drag target
       })();
