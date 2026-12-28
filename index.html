@@ -739,6 +739,11 @@
   }
   .sq-card { stroke: rgba(255, 255, 255, .4); }
   .sq-cap { stroke: rgba(255, 255, 255, .1); display: none; }
+  /* phone: the page never pans sideways (the card gradients overhang their
+     cards a little; clip that at the page edge and only allow vertical drags) */
+  html.is-mobile, html.is-mobile body { overflow-x: clip; overscroll-behavior-x: none; }
+  html.is-mobile .card-stack { touch-action: pan-y; }
+
   /* phone: no outlines on the cards or their text panels */
   html.is-mobile .sq-line { display: none; }
   html:not(.sq) .sq-line { display: none; }
@@ -761,8 +766,8 @@
   }
   /* Phone: the same type scaled by 21/26 (0.81); panel padding that plus 4px */
   @media (max-width: 640px) {
-    :root.is-mobile { --peek: 72px; --nav-fade: 52px; --gutter: 24px; /* side margins 16px + 50% */ } /* nav: 12px links, 20px above and below */ /* first card peeks 16px less than on iPad (:root outranks the later rule) */
-    html.is-mobile .card-caption { padding: 39px 39px 42px; } /* 26/26/28 + 50% */
+    :root.is-mobile { --peek: 72px; --nav-fade: 52px; --gutter: 20px; /* phone side margins */ } /* nav: 12px links, 20px above and below */ /* first card peeks 16px less than on iPad (:root outranks the later rule) */
+    html.is-mobile .card-caption { padding: 31px 31px 34px; }
     /* america.gov's phone type scale: feature heading 28px / 1.15,
        body 16px / 1.5, with no letter spacing (gap between them unchanged) */
     html.is-mobile .card-caption .project-title {
@@ -991,8 +996,8 @@
     html.is-mobile .description {
       font-family: 'NeuMontrealMedium', sans-serif;
       font-size: 25px;   /* 21px + 20% */
-      line-height: 32px;
-      letter-spacing: 0.35px;
+      line-height: 29px;
+      letter-spacing: 0;
       font-weight: 500;
     }
 
