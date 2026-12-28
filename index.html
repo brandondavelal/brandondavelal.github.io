@@ -89,6 +89,10 @@
     animation: lineFadeOut 1s ease 3.35s forwards;
   }
 
+  /* desktop: the vertical lines run all the way to the bottom of the window */
+  html:not(.is-mobile) .grid-container,
+  html:not(.is-mobile) .fake_col_container { padding-bottom: 0; }
+
   @keyframes lineFadeOut {
     from {
       opacity: 1;
@@ -202,17 +206,19 @@
     z-index: 5;
     margin-top: -4px;
     font-family: 'NeuMontreal', sans-serif;
-    font-size: 16px;
+    font-size: 18px;
     line-height: 24px;
     font-weight: normal;
     letter-spacing: 0.1px;
     /* the scroll script adds .is-covered as card 1 reaches the bio */
     --bio-alpha: 1;
     color: rgb(239 239 239 / var(--bio-alpha));
-    transition: --bio-alpha 450ms ease;
+    transition: --bio-alpha 450ms ease, filter 450ms ease;
   }
 
-  .description.is-covered { --bio-alpha: 0; }
+  .description.is-covered { --bio-alpha: 0; filter: blur(var(--focus-blur)); }
+  /* once its intro fade is done, drop the animation so the blur above can apply */
+  html.intro-done .description { animation: none; }
 
 
   /* Title + description of the project in view, in column 1 under the name.
@@ -233,7 +239,8 @@
   .project-info-item {
     grid-area: 1 / 1;
     opacity: 0;
-    transition: opacity 400ms ease;
+    filter: blur(var(--focus-blur));
+    transition: opacity 400ms ease, filter 400ms ease;
     pointer-events: none;
   }
 
@@ -241,16 +248,17 @@
 
   .project-info-item.is-active {
     opacity: 1;
+    filter: none;
     pointer-events: auto;
   }
 
   /* title uses the bio's type style */
   .project-title {
     font-family: 'NeuMontreal', sans-serif;
-    font-size: 16px;
-    line-height: 18px;
+    font-size: 18px;     /* same as the web bio */
+    line-height: 20px;
     font-weight: normal;
-    letter-spacing: 0.1px;
+    letter-spacing: 0.25px;
     color: rgb(239 239 239);
   }
 
@@ -258,12 +266,12 @@
      the bio's #EFEFEF at 60% over the #161618 background */
   .project-desc {
     font-family: 'NeuMontreal', sans-serif;
-    font-size: 13px;
-    line-height: 17px;
+    font-size: 12px;
+    line-height: 16px;
     font-weight: normal;
     letter-spacing: 0.1px;
     color: rgb(152 152 153);
-    margin-top: 4px;
+    margin-top: 8px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -403,7 +411,7 @@
     grid-column: 2 / 6;
     display: flex;
     flex-direction: column;
-    gap: 32px;
+    gap: 48px;
     /* hides the bio in the gaps between cards */
     background-color: var(--site-bg);
     transform: translateY(calc(var(--peek) + 2rem));
@@ -418,6 +426,15 @@
     }
   }
 
+  /* Blur into focus: text starts slightly soft and sharpens as it comes in (not the cards) */
+  :root { --focus-blur: 6px; }
+  @keyframes fadeInFocus {
+    from { opacity: 0; filter: blur(var(--focus-blur)); }
+    to { opacity: 1; filter: none; }
+  }
+  :is(.name, .description, .footer, .title-bar).animate__fadeIn { animation-name: fadeInFocus; }
+  @media (prefers-reduced-motion: reduce) { :root { --focus-blur: 0px; } }
+
   /* Cards after the first wait below their spot, hidden, until the scroll
      script lets them in; then they slide up with the same motion as the peek */
   .card.is-waiting {
@@ -429,7 +446,7 @@
     animation: cardSlideUp 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
-  /* Rounded corners matched to the reference (plain circular curve) */
+  /* Rounded corners; replaced by squircle clip paths from JS (html.sq) */
   .card {
     display: flex;
     flex-direction: column;
@@ -503,14 +520,9 @@
     width: 200px;
     height: auto;
     transform: translate(-50%, -50%);
-    transition: transform 400ms cubic-bezier(.2, .7, .2, 1);
     pointer-events: none;
     -webkit-user-select: none;
     user-select: none;
-  }
-  /* grows 10% while the card is hovered (mouse and trackpad only) */
-  @media (hover: hover) {
-    .card:hover .card-logo { transform: translate(-50%, -50%) scale(1.1); }
   }
 
   .card-image.has-shader::before {
@@ -594,12 +606,31 @@
   @keyframes navLineDraw {
     to { transform: scaleX(1); }
   }
-  /* single column: the bottom line draws in from the right, meeting the top
-     line that draws from the left */
-  html.is-mobile .nav-line { transform-origin: right; }
+  /* the bottom line draws in from the right, meeting the top line that draws
+     from the left (both layouts) */
+  .nav-line { transform-origin: right; }
+
+  /* desktop: a top line across the grid's top edge, where the name and bio
+     start; draws in from the left like the phone's top line */
+  .top-line {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 1rem; /* the grid's top edge, where the vertical lines start */
+    height: var(--line-w);
+    z-index: 16;
+    pointer-events: none;
+    background-color: var(--line-color);
+    transform: scaleX(0);
+    transform-origin: left;
+    animation:
+      navLineDraw 2.8s cubic-bezier(0.65, 0, 0.35, 1) 150ms forwards,
+      lineFadeOut 1s ease 3.35s forwards;
+  }
+  html.is-mobile .top-line { display: none; }
 
   @media (prefers-reduced-motion: reduce) {
-    .nav-line { transform: none; animation: lineFadeOut 0s 0s forwards; }
+    .nav-line, .top-line { transform: none; animation: lineFadeOut 0s 0s forwards; }
   }
 
   /* Mobile only: the name sits in a fixed glass bar at the top, same tint and
@@ -680,8 +711,7 @@
      the grey part has a separate, fainter one on its sides and bottom. */
   html.is-mobile .card-caption {
     display: block;
-    margin-top: calc(-32px * 2 / 3);       /* sits right under its card */
-    margin-bottom: 12px;                   /* a little more room before the next card */
+    margin-top: -24px;                     /* sits right under its card (undoes the stack gap) */
     padding: 19px 21px 20px;
     background-color: #1D1D20;
     border-radius: 0 0 28px 28px;
@@ -689,6 +719,29 @@
     border-top: none;
   }
   html.is-mobile .card { border-radius: 28px 28px 0 0; }
+  /* squircle corners (set from JS): the clip path does the rounding and an
+     SVG line traces the same shape, 2px wide so 1px shows inside the clip */
+  html.sq .card, html.sq .card-caption { border-radius: 0; }
+  html.sq .card::after { box-shadow: none; }
+  html.is-mobile .card-caption { border: none; position: relative; }
+  html.is-mobile .card::after { box-shadow: none; }
+  .sq-line {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 3;
+    fill: none;
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  .sq-card { stroke: rgba(255, 255, 255, .4); }
+  .sq-cap { stroke: rgba(255, 255, 255, .1); display: none; }
+  /* phone: no outlines on the cards or their text panels */
+  html.is-mobile .sq-line { display: none; }
+  html:not(.sq) .sq-line { display: none; }
   /* Single column (phone and iPad): project text panel padding and type */
   html.is-mobile .card-caption { padding: 30px 30px 32px; }
   html.is-mobile .card-caption .project-title {
@@ -708,18 +761,20 @@
   }
   /* Phone: the same type scaled by 21/26 (0.81); panel padding that plus 4px */
   @media (max-width: 640px) {
-    :root.is-mobile { --peek: 72px; --nav-fade: 52px; } /* nav: 12px links, 20px above and below */ /* first card peeks 16px less than on iPad (:root outranks the later rule) */
-    html.is-mobile .card-caption { padding: 26px 26px 28px; }
+    :root.is-mobile { --peek: 72px; --nav-fade: 52px; --gutter: 24px; /* side margins 16px + 50% */ } /* nav: 12px links, 20px above and below */ /* first card peeks 16px less than on iPad (:root outranks the later rule) */
+    html.is-mobile .card-caption { padding: 39px 39px 42px; } /* 26/26/28 + 50% */
+    /* america.gov's phone type scale: feature heading 28px / 1.15,
+       body 16px / 1.5, with no letter spacing (gap between them unchanged) */
     html.is-mobile .card-caption .project-title {
-      font-size: 21px;
-      line-height: 22px;
-      letter-spacing: 0.21px;
+      font-size: 28px;
+      line-height: 28px;
+      letter-spacing: 0;
     }
     html.is-mobile .card-caption .project-desc {
-      font-size: 13px;
-      line-height: 18px;
-      letter-spacing: 0.18px;
-      margin-top: 6px;
+      font-size: 16px;
+      line-height: 24px;
+      letter-spacing: 0.15px;
+      margin-top: 10px;
     }
   }
   /* Single-column layout on tablet and narrow desktop windows (wider than a
@@ -755,9 +810,27 @@
     opacity: 1;
     transform: none;
   }
+  /* phone: the card text blurs into focus as its panel slides in (the text
+     only, not the panel). The first one goes with the cards' intro; the rest
+     wait for their slide-up. */
+  @keyframes textFocus {
+    from { filter: blur(var(--focus-blur)); }
+    to { filter: none; }
+  }
+  html.is-mobile .card-caption > :is(.project-title, .project-desc) {
+    animation: textFocus 900ms ease 4.7s both;
+  }
+  html.is-mobile .card-caption.is-waiting > :is(.project-title, .project-desc) { animation-play-state: paused; }
+  html.is-mobile .card-caption.is-waiting.is-in > :is(.project-title, .project-desc) {
+    animation-delay: 0s;
+    animation-play-state: running;
+  }
+  /* once in focus, it stays put: no replay when the layout switches */
+  html.is-mobile .card-caption.text-in > :is(.project-title, .project-desc),
+  html.is-mobile .card-caption.is-waiting.is-settled > :is(.project-title, .project-desc) { animation: none !important; }
 
-  /* Mobile only: card visuals use a square 1:1 crop */
-  @media (max-width: 640px) { html.is-mobile .card-image { aspect-ratio: 1 / 1; } }
+  /* Mobile only: card visuals are 85% as tall as they are wide */
+  @media (max-width: 640px) { html.is-mobile .card-image { aspect-ratio: 20 / 17; } } /* 15% shorter than square */
 
   /* Once the intro has played, elements that switch between hidden and shown
      when the layout changes (desktop <-> mobile) appear at once instead of
@@ -781,6 +854,19 @@
   .grid-container .col,
   .grid-container .fake_col_container {
     pointer-events: none;
+  }
+
+  /* Desktop never gets narrower than --min-page (set from JS): below it the page
+     scrolls sideways, and the fixed layers keep that width and move with it */
+  html:not(.is-mobile) body { min-width: var(--min-page, 0px); }
+  html:not(.is-mobile) :is(.container, .footer) {
+    min-width: calc(var(--min-page, 0px) - 2 * var(--gutter));
+    /* centered as before, but never closer than the margin to the left edge */
+    margin-left: max(var(--gutter), calc((100% - max(min(100% - 2 * var(--gutter), 1888px), var(--min-page, 0px) - 2 * var(--gutter))) / 2));
+  }
+  html:not(.is-mobile) :is(.grid-container, .nav-fade, .nav-line, .top-line, .title-bar, .title-line) { min-width: var(--min-page, 0px); }
+  html:not(.is-mobile) :is(.grid-container, .container, .footer, .nav-fade, .nav-line, .top-line, .title-bar, .title-line) {
+    translate: calc(-1 * var(--sx, 0px)) 0;
   }
 
   /* Mobile Styles */
@@ -851,7 +937,7 @@
       font-family: 'NeuMontrealMedium', sans-serif;
       font-size: 12px;
       font-weight: normal;
-      letter-spacing: 0.15px;
+      letter-spacing: 0.25px;
       width: 33.33%;
     }
 
@@ -877,7 +963,7 @@
       /* no fill: the bio has faded out before cards pass it, so the grid
          lines can show in the gaps between cards */
       background-color: transparent;
-      gap: calc(32px * 2 / 3); /* two-thirds of the desktop gap */
+      gap: 24px; /* each text panel pulls itself up by this much to sit under its visual */
     }
 
     html.is-mobile .project-info {
@@ -899,11 +985,14 @@
       margin-bottom: -0.2375em;
     }
 
+    /* phone bio: just the first paragraph and the quote */
+    html.is-mobile .bio-extra { display: none; }
+
     html.is-mobile .description {
       font-family: 'NeuMontrealMedium', sans-serif;
-      font-size: 14px;
-      line-height: 21px;
-      letter-spacing: 0.25px;
+      font-size: 25px;   /* 21px + 20% */
+      line-height: 32px;
+      letter-spacing: 0.35px;
       font-weight: 500;
     }
 
@@ -928,7 +1017,9 @@
   .lock-backdrop {
     position: absolute;
     inset: 0;
-    background-color: rgba(0, 0, 0, .6);
+    background-color: rgba(0, 0, 0, .72);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px); /* softens the page behind the popup */
     opacity: 0;
     transition: opacity 400ms ease;
   }
@@ -939,6 +1030,9 @@
     transform: translateY(12px) scale(.97);
     transition: transform 550ms cubic-bezier(.2, .8, .2, 1);
     touch-action: none;
+    /* keeps the sheet's shadow (::before, z-index -1) in front of the scrim,
+       so the scrim's blur doesn't blur it */
+    isolation: isolate;
   }
   .lock-modal.is-open .lock-sheet { transform: none; }
   /* the parts fade in, not the sheet: a fading parent would hold back the
@@ -1059,7 +1153,7 @@
   .lock-text {
     position: relative;
     margin-top: -1px; /* overlaps the glass by a pixel so no seam shows between them */
-    padding: 31px 30px 32px;
+    padding: 48px;
     background-color: #1D1D20;
     border-radius: 0 0 28px 28px;
     text-align: center;
@@ -1069,9 +1163,9 @@
     margin: 0;
     font-family: 'NeuMontreal', sans-serif;
     font-weight: normal;
-    font-size: 26px;
-    line-height: 27.5px;
-    letter-spacing: 0.26px;
+    font-size: 28px;
+    line-height: 28px;
+    letter-spacing: 0;
     color: rgb(239 239 239);
   }
   .lock-sub {
@@ -1079,8 +1173,8 @@
     font-family: 'NeuMontreal', sans-serif;
     font-weight: normal;
     font-size: 16px;
-    line-height: 19px;
-    letter-spacing: 0.22px;
+    line-height: 24px;
+    letter-spacing: 0.15px;
     color: rgb(152 152 153);
   }
   /* single column (iPad and phone): the lock area hugs the lock, 16px above
@@ -1110,9 +1204,9 @@
   @media (max-width: 640px) {
     .lock-close { top: 14px; right: 14px; width: 32px; height: 32px; }
     html.is-mobile .lock-svg { height: 216px; } /* the size it had at 63% of the phone's square area */
-    .lock-text { padding: 27px 26px 28px; }
-    .lock-title { font-size: 21px; line-height: 22px; letter-spacing: 0.21px; }
-    .lock-sub { font-size: 13px; line-height: 18px; letter-spacing: 0.18px; margin-top: 8px; }
+    /* same type as the phone project cards */
+    .lock-title { font-size: 28px; line-height: 28px; letter-spacing: 0; }
+    .lock-sub { font-size: 16px; line-height: 24px; letter-spacing: 0.15px; margin-top: 10px; }
   }
   /* contact button: white, sized to its label on desktop, full width in the
      single column layout */
@@ -1121,7 +1215,7 @@
     align-items: center;
     justify-content: center;
     height: 48px;
-    margin-top: 22px;
+    margin-top: 32px;
     padding: 0 28px;
     box-sizing: border-box;
     border-radius: 999px;
@@ -1226,9 +1320,11 @@
         </div>
       </div>
       <p class="description animate__animated animate__fadeIn animate_slow">
-        I’m a Senior Product Designer on the Reddit Ads Design team in NYC with 8+ years of experience turning complexity, business needs, and user goals into elegant products and systems.
+        I’m a Senior Product Designer on the Reddit Ads Design team in NYC with a decade of experience turning complexity, business needs, and user goals into elegant products and systems.
+        <span class="bio-extra">
         <br><br>Previously, at LinkedIn I lead flagship design efforts across content creation, consumption, and analytics—influencing product and engineering to shape vision, build high-fidelity prototypes, and scale systems used by hundreds of millions. Prior to that, I designed B2B marketplaces, corporate marketing tools, and enterprise analytics platforms.
         <br><br>I bring clarity to ambiguity, turning bold ideas into thoughtful, incremental solutions. I focus on durable systems, visual craft, and compelling storytelling to align leaders and partners.
+        </span>
         <br><br>"Of course design is about problem solving, but I cannot resist adding something personal." —Wim Crouwel
       </p>
     </div>
@@ -1236,6 +1332,7 @@
     <div class="title-line" aria-hidden="true"></div>
     <div class="title-bar animate__animated animate__fadeIn" aria-hidden="true"><span>Brandon <span class="kern-la">L</span>al</span></div>
     <div class="nav-line" aria-hidden="true"></div>
+    <div class="top-line" aria-hidden="true"></div>
     <div class="footer animate__animated animate__fadeIn animate_slow">
       <a href="past-work.html" target="_blank" class="past-work">Past work</a>
       <a href="mailto:brandondavelal@gmail.com" target="_blank" class="email">Email</a>
@@ -1279,8 +1376,9 @@
     </section>
   </div>
   <script>
-    // Switch to the mobile layout on narrow screens, or whenever the name
-    // (at its desktop size) is wider than one of the five columns
+    // Phones (640px and below) get the single-column layout. Wider screens keep
+    // the five columns, which stop shrinking once a column is only 64px wider
+    // than the name; below that the page holds its size and scrolls sideways.
     (function () {
       var root = document.documentElement;
       var nameEl = document.querySelector('.name');
@@ -1290,9 +1388,10 @@
         var cs = getComputedStyle(nameEl);
         ctx.font = '32px ' + cs.fontFamily;
         var nameW = ctx.measureText(nameEl.textContent.trim()).width;
-        var colW = Math.min(document.documentElement.clientWidth - 32, 1888) / 5;
-        // single column once a column has less than 16px to spare beside the name
-        var mobile = window.innerWidth <= 640 || nameW + 16 > colW;
+        var mobile = window.innerWidth <= 640;
+        // narrowest the desktop layout gets: five columns of name + 64px, plus the side margins
+        var minPage = Math.ceil(5 * (nameW + 64) + 2 * parseFloat(getComputedStyle(document.body).paddingLeft));
+        root.style.setProperty('--min-page', minPage + 'px');
         if (root.classList.contains('is-mobile') !== mobile) {
           // no fades on the project text while the layout swaps over
           root.classList.add('layout-switch');
@@ -1305,6 +1404,10 @@
       }
       check();
       window.addEventListener('resize', check);
+      // fixed bars don't scroll sideways on their own: shift them with the page
+      function syncX() { root.style.setProperty('--sx', (window.scrollX || 0) + 'px'); }
+      window.addEventListener('scroll', syncX, { passive: true });
+      window.addEventListener('resize', syncX);
       // the intro ends once the name has faded in (3.5s delay + 1s fade)
       setTimeout(function () { root.classList.add('intro-done'); }, 4600);
       if (document.fonts) document.fonts.ready.then(check);
@@ -1332,7 +1435,88 @@
         if (infoItems[cc]) cap.innerHTML = infoItems[cc].innerHTML;
         cards[cc].parentNode.insertBefore(cap, cards[cc].nextSibling);
         captions.push(cap);
+        cap.addEventListener('animationend', function (e) {
+          if (e.animationName === 'textFocus') e.currentTarget.classList.add('text-in');
+        });
       }
+
+      // Squircle corners, the same shape as america.gov's cards: CSS
+      // corner-shape: superellipse(1.3) with the radius scaled by 1.194. Drawn
+      // here as a clip path (so every browser gets it) plus an outline that
+      // follows the same curve. Desktop: 58px corners; phone: 40px.
+      (function () {
+        var SE = Math.pow(2, 1.3);   // superellipse(1.3) exponent
+        var SCALE = 1.194;           // their --corner-scale
+        var R_WEB = 58, R_MOBILE = 40;
+        function canon(a) { // one corner, from (a,0) on one edge to (0,a) on the next
+          var pts = [], N = 24;
+          for (var k = 0; k <= N; k++) {
+            var t = (1 - k / N) * Math.PI / 2; // starts at (a,0)
+            pts.push([a * (1 - Math.pow(Math.cos(t), 2 / SE)), a * (1 - Math.pow(Math.sin(t), 2 / SE))]);
+          }
+          return pts;
+        }
+        function f(n) { return Math.round(n * 100) / 100; }
+        // corners: [tl, tr, br, bl] radii; open = 'top' or 'bottom' leaves out that edge
+        function shape(w, h, r, open) {
+          var maps = [
+            function (x, y) { return [y, x]; },             // top left
+            function (x, y) { return [w - x, y]; },         // top right
+            function (x, y) { return [w - y, h - x]; },     // bottom right
+            function (x, y) { return [x, h - y]; }          // bottom left
+          ];
+          var segs = [];
+          for (var i = 0; i < 4; i++) {
+            var a = Math.min(r[i] * SCALE, Math.min(w, h) / 2);
+            if (a <= 0) { segs.push([maps[i](0, 0)]); continue; }
+            segs.push(canon(a).map(function (q) { return maps[i](q[0], q[1]); }));
+          }
+          // clockwise; when open, start just after the open edge and stop just before it
+          var order = open === 'top' ? [1, 2, 3, 0] : open === 'bottom' ? [3, 0, 1, 2] : [0, 1, 2, 3];
+          var out = '';
+          order.forEach(function (i, k) {
+            var g = segs[i];
+            if (open && k === 0) g = [g[g.length - 1]];
+            if (open && k === 3) g = g.slice(0, 1);
+            g.forEach(function (q, j) { out += (out ? ' L' : 'M') + f(q[0]) + ' ' + f(q[1]); });
+          });
+          return out + (open ? '' : ' Z');
+        }
+        function line(el, cls) {
+          var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('class', 'sq-line ' + cls);
+          svg.setAttribute('aria-hidden', 'true');
+          svg.setAttribute('preserveAspectRatio', 'none');
+          svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+          el.appendChild(svg);
+          return svg;
+        }
+        var items = [];
+        for (var i = 0; i < cards.length; i++) {
+          items.push({ el: cards[i], svg: line(cards[i], 'sq-card'), cap: false });
+          items.push({ el: captions[i], svg: line(captions[i], 'sq-cap'), cap: true });
+        }
+        function draw(it) {
+          var w = it.el.offsetWidth, h = it.el.offsetHeight;
+          if (!w || !h) return;
+          var mob = root.classList.contains('is-mobile');
+          var R = mob ? R_MOBILE : R_WEB;
+          var r = !mob ? [R, R, R, R] : it.cap ? [0, 0, R, R] : [R, R, 0, 0];
+          it.el.style.clipPath = "path('" + shape(w, h, r, false) + "')";
+          it.svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+          it.svg.firstChild.setAttribute('d', shape(w, h, r, mob && it.cap ? 'top' : false));
+        }
+        function drawAll() { items.forEach(draw); }
+        root.classList.add('sq');
+        if (window.ResizeObserver) {
+          var ro = new ResizeObserver(function (es) {
+            es.forEach(function (e) { items.forEach(function (it) { if (it.el === e.target) draw(it); }); });
+          });
+          items.forEach(function (it) { ro.observe(it.el); });
+        }
+        new MutationObserver(drawAll).observe(root, { attributes: true, attributeFilter: ['class'] });
+        drawAll();
+      })();
       for (var w = 1; w < cards.length; w++) {
         cards[w].classList.add('is-waiting');
         captions[w].classList.add('is-waiting');
@@ -2159,7 +2343,7 @@
       </div>
       <div class="lock-text">
         <h2 class="lock-title" id="lock-title">This project is protected</h2>
-        <p class="lock-sub" id="lock-sub">This work is under an NDA. Please reach out to learn more.</p>
+        <p class="lock-sub" id="lock-sub">This work was completed under an NDA. Please reach out if you’d like to learn more and discuss topic.</p>
         <a class="lock-contact" href="mailto:brandondavelal@gmail.com">Send message</a>
       </div>
     </div>
