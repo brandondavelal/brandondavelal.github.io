@@ -89,9 +89,6 @@
     animation: lineFadeOut 1s ease 3.35s forwards;
   }
 
-  /* desktop: the vertical lines run all the way to the bottom of the window */
-  html:not(.is-mobile) .grid-container,
-  html:not(.is-mobile) .fake_col_container { padding-bottom: 0; }
 
   @keyframes lineFadeOut {
     from {
@@ -123,6 +120,9 @@
     width: 15%;
     padding: 1rem 0;
   }
+  /* the vertical lines run from the very top of the window to the very bottom */
+  html .grid-container, html .fake_col_container { padding-top: 0; padding-bottom: 0; }
+
   .fake_col {
     position: relative;
     width: 100%;
@@ -777,7 +777,7 @@
     }
     html.is-mobile .card-caption .project-desc {
       font-size: 16px;
-      line-height: 24px;
+      line-height: 22px;
       letter-spacing: 0.15px;
       margin-top: 10px;
     }
@@ -960,7 +960,7 @@
 
     html.is-mobile .grid-container {
       grid-template-columns: repeat(2, 1fr);
-      padding: 1rem var(--gutter);
+      padding: 0 var(--gutter); /* lines run top to bottom */
     }
 
     html.is-mobile .card-stack {
@@ -1211,7 +1211,9 @@
     html.is-mobile .lock-svg { height: 216px; } /* the size it had at 63% of the phone's square area */
     /* same type as the phone project cards */
     .lock-title { font-size: 28px; line-height: 28px; letter-spacing: 0; }
-    .lock-sub { font-size: 16px; line-height: 24px; letter-spacing: 0.15px; margin-top: 10px; }
+    .lock-sub { font-size: 16px; line-height: 22px; letter-spacing: 0.15px; margin-top: 10px; }
+    .lock-text { padding: 40px; }
+    html.is-mobile .lock-contact { margin-top: 28px; }
   }
   /* contact button: white, sized to its label on desktop, full width in the
      single column layout */
