@@ -271,7 +271,7 @@
     font-weight: normal;
     letter-spacing: 0;
     color: rgb(152 152 153);
-    margin-top: 8px;
+    margin-top: 6px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -628,6 +628,8 @@
       lineFadeOut 1s ease 3.35s forwards;
   }
   html.is-mobile .top-line { display: none; }
+  /* behind the content, like the vertical grid lines */
+  .top-line { z-index: 1; }
 
   @media (prefers-reduced-motion: reduce) {
     .nav-line, .top-line { transform: none; animation: lineFadeOut 0s 0s forwards; }
@@ -747,6 +749,13 @@
   /* phone: no outlines on the cards or their text panels */
   html.is-mobile .sq-line { display: none; }
   html:not(.sq) .sq-line { display: none; }
+  /* popup squircle (set from JS): its parts lose their round corners, the
+     outline moves to an SVG, and the soft shadow follows the corner size */
+  html.sq .lock-card, html.sq .lock-text, html.sq .lock-visual { border-radius: 0; }
+  html.sq .lock-sheet::after { box-shadow: none; }
+  html.sq .lock-sheet::before { border-radius: var(--sheet-r, 28px); }
+  .sq-sheet { stroke: rgba(255, 255, 255, .1); z-index: 5; }
+  html.is-mobile .sq-sheet { display: block; }
   /* Single column (phone and iPad): project text panel padding and type */
   html.is-mobile .card-caption { padding: 30px 30px 32px; }
   html.is-mobile .card-caption .project-title {
@@ -1031,7 +1040,7 @@
   .lock-modal.is-open .lock-backdrop { opacity: 1; }
   .lock-sheet {
     position: relative;
-    width: min(560px, 100%);
+    width: min(536px, 100%);
     transform: translateY(12px) scale(.97);
     transition: transform 550ms cubic-bezier(.2, .8, .2, 1);
     touch-action: none;
@@ -1042,11 +1051,11 @@
   .lock-modal.is-open .lock-sheet { transform: none; }
   /* the parts fade in, not the sheet: a fading parent would hold back the
      glass blur until the fade finished */
-  .lock-visual, .lock-text, .lock-close, .lock-sheet::after, .lock-sheet::before {
+  .lock-visual, .lock-text, .lock-close, .lock-sheet::after, .lock-sheet::before, .sq-sheet {
     opacity: 0;
     transition: opacity 400ms ease;
   }
-  .lock-modal.is-open :is(.lock-visual, .lock-text, .lock-close),
+  .lock-modal.is-open :is(.lock-visual, .lock-text, .lock-close, .sq-sheet),
   .lock-modal.is-open .lock-sheet::after,
   .lock-modal.is-open .lock-sheet::before { opacity: 1; }
   /* soft drop shadow under the popup */
@@ -1195,7 +1204,7 @@
       padding: 0 var(--gutter) calc(28px + env(safe-area-inset-bottom) + var(--kb, 0px)); /* --kb: the on-screen keyboard's height */
     }
     /* the sheet slides in whole; nothing fades */
-    html.is-mobile :is(.lock-visual, .lock-text, .lock-close), html.is-mobile .lock-sheet::after, html.is-mobile .lock-sheet::before { opacity: 1; }
+    html.is-mobile :is(.lock-visual, .lock-text, .lock-close, .sq-sheet), html.is-mobile .lock-sheet::after, html.is-mobile .lock-sheet::before { opacity: 1; }
     html.is-mobile .lock-sheet {
       width: 100%;
       transform: translateY(calc(100% + 60px));
@@ -1222,7 +1231,7 @@
     align-items: center;
     justify-content: center;
     height: 48px;
-    margin-top: 32px;
+    margin-top: 28px;
     padding: 0 28px;
     box-sizing: border-box;
     border-radius: 999px;
@@ -1523,6 +1532,39 @@
         }
         new MutationObserver(drawAll).observe(root, { attributes: true, attributeFilter: ['class'] });
         drawAll();
+
+        // The popup / bottom sheet gets the same squircle. Phone: the cards'
+        // 40px. Desktop: the cards' 58px scaled down by popup width / card width.
+        // The glass top and the text panel are clipped separately (clipping a
+        // parent would stop the glass blurring what's behind it).
+        // (the popup markup comes after this script, so wait for the page)
+        function setupSheet() {
+        var sheet = document.querySelector('.lock-sheet');
+        if (sheet) {
+          var top = sheet.querySelector('.lock-visual'), bottom = sheet.querySelector('.lock-text');
+          var outline = line(sheet, 'sq-sheet');
+          function drawSheet() {
+            var w = sheet.offsetWidth, h = sheet.offsetHeight;
+            if (!w || !h) return;
+            var mob = root.classList.contains('is-mobile');
+            var cardW = cards[0] ? cards[0].offsetWidth : w;
+            var R = mob ? R_MOBILE : R_WEB * Math.min(1, w / (cardW || w));
+            root.style.setProperty('--sheet-r', Math.round(R * SCALE) + 'px');
+            var tw = top.offsetWidth, th = top.offsetHeight, bw = bottom.offsetWidth, bh = bottom.offsetHeight;
+            if (tw && th) top.style.clipPath = "path('" + shape(tw, th, [R, R, 0, 0], false) + "')";
+            if (bw && bh) bottom.style.clipPath = "path('" + shape(bw, bh, [0, 0, R, R], false) + "')";
+            var full = shape(w, h, [R, R, R, R], false);
+            outline.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+            outline.firstChild.setAttribute('d', full);
+            outline.style.clipPath = "path('" + full + "')"; // 2px stroke, clipped: 1px shows inside
+          }
+          if (window.ResizeObserver) new ResizeObserver(drawSheet).observe(sheet);
+          new MutationObserver(drawSheet).observe(root, { attributes: true, attributeFilter: ['class'] });
+          drawSheet();
+        }
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupSheet);
+        else setupSheet();
       })();
       for (var w = 1; w < cards.length; w++) {
         cards[w].classList.add('is-waiting');
